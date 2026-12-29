@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caseflow (Arbeitstitel) · Medienrecht · Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0f1b2d;--navy2:#16263d;--line:#e4e8ee;--bg:#f5f7fa;--text:#1b2430;--muted:#6b7686;--blue:#2f6fed;--blue-l:#e8f0fe;--green:#1f9d61;--green-l:#e3f6ec;--amber:#c98a06;--amber-l:#fff4d6;--red:#d64545;--red-l:#fde8e8;--purple:#7a4fd6;--purple-l:#efe8fd;--grey-l:#eef1f5}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);font-size:14px;height:100vh;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+a{color:var(--blue)}
+.app{display:grid;grid-template-columns:240px 1fr 360px;height:100vh}
+.app.nochat{grid-template-columns:240px 1fr}
+.side{background:var(--navy);color:#c9d3e0;display:flex;flex-direction:column;padding:18px 14px;overflow-y:auto}
+.logo{color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;margin-bottom:2px;cursor:pointer}
+.logo span.dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#2f6fed,#7a4fd6);display:inline-block}
+.wn{font-size:10px;color:#7d8aa0;margin-bottom:18px;margin-left:30px}
+.side h6{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#6f7d93;margin:14px 6px 6px}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:7px;color:#c9d3e0;cursor:pointer;font-size:13.3px;margin-bottom:2px}
+.nav:hover{background:var(--navy2)}.nav.active{background:#22385a;color:#fff}
+.nav .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10.5px;border-radius:9px;padding:1px 7px;font-weight:600}
+.nav .badge.b{background:var(--blue)}
+.case-mini{background:var(--navy2);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+.case-mini b{color:#fff;font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;color:#8592a8;border-top:1px solid #22324b;padding-top:12px}
+.main{overflow-y:auto;padding:22px 28px 60px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.topbar h1{font-size:19px;font-weight:700}
+.topbar .az{color:var(--muted);font-size:13px}
+.spacer{flex:1}
+.toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px}
+.toggle button{border:0;background:none;padding:6px 12px;border-radius:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.toggle button.on{background:var(--navy);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1.4fr 1fr}.g11{grid-template-columns:1fr 1fr}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.alert{border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.alert.red{background:var(--red-l);border:1px solid #f5c2c2;color:#8f2323}
+.alert.amber{background:var(--amber-l);border:1px solid #f0d58a;color:#7a5600}
+.pipe{display:flex;margin:6px 0 4px}
+.pipe div{flex:1;text-align:center;font-size:11px;padding:8px 4px;background:var(--grey-l);color:var(--muted);clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,8% 50%)}
+.pipe div.done{background:#d7e5fb;color:#1d4fb8}.pipe div.cur{background:var(--blue);color:#fff;font-weight:600}
+.ai{background:linear-gradient(135deg,#f3f0ff,#eef4ff);border:1px solid #dcd3fb;border-radius:10px;padding:14px 16px;line-height:1.55}
+.ai .lbl{font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.feed div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f2f5;font-size:13px}
+.feed div:last-child{border:0}.feed .t{color:var(--muted);font-size:12px;width:70px;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.p-green{background:var(--green-l);color:var(--green)}.p-amber{background:var(--amber-l);color:var(--amber)}.p-blue{background:var(--blue-l);color:var(--blue)}.p-purple{background:var(--purple-l);color:var(--purple)}.p-red{background:var(--red-l);color:var(--red)}.p-grey{background:var(--grey-l);color:#5b6575}
+.cite{display:inline-flex;align-items:center;gap:3px;background:#eef3fb;color:#2552b5;border:1px solid #d3e0f6;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:5px;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap}
+.cite:hover{background:#dce8fb}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #f0f2f5;vertical-align:top}
+tr.row:hover{background:#fafbfc;cursor:pointer}tr.new td{background:#f2fbf6}
+.tag{font-size:11px;background:var(--grey-l);color:#4b5565;border-radius:4px;padding:1px 6px;margin-right:4px;display:inline-block;margin-bottom:2px}
+.btn{border:0;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--blue);color:#fff}.btn.pri:hover{background:#255ed1}
+.btn.sec{background:#fff;border:1px solid var(--line);color:var(--text)}.btn.sec:hover{background:#f7f9fb}
+.btn.grn{background:var(--green);color:#fff}.btn.red{background:var(--red);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+/* article */
+.article{background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px 36px;font-family:'Source Serif 4',serif;font-size:16px;line-height:1.75}
+.article .src{font-family:Inter;font-size:12px;color:var(--muted);margin-bottom:10px}
+.article h2{font-family:'Source Serif 4',serif;font-size:25px;line-height:1.3;margin-bottom:10px}
+.article .lead{font-weight:600;margin-bottom:12px}
+.article p{margin-bottom:12px}
+.st{border-radius:3px;padding:1px 2px;cursor:pointer;border-bottom:2px solid}
+.st.k-unwahr{background:#fde3e3;border-color:#d64545}
+.st.k-verdacht{background:#fff0c7;border-color:#e0a800}
+.st.k-meinung{background:#e7f0ff;border-color:#2f6fed}
+.st.k-teil{background:#f1e9ff;border-color:#7a4fd6}
+.st.k-wahr{background:#e3f6ec;border-color:#1f9d61}
+.st.sel{outline:2px solid var(--navy);outline-offset:1px}
+.stn{font-family:Inter;font-size:10px;font-weight:700;vertical-align:super;margin-left:1px;color:#444}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-bottom:12px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:14px;height:10px;border-radius:2px;display:inline-block;border-bottom:2px solid}
+.sticky{position:sticky;top:0}
+/* weak spots */
+.ws-p{background:#fff8e1;border-left:3px solid #e0a800;padding:6px 10px;border-radius:4px;animation:flash2 2s}
+@keyframes flash2{0%{background:#ffe9a3}100%{background:#fff8e1}}
+.sev{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em}
+.sev.high{background:var(--red-l);color:var(--red)}.sev.med{background:var(--amber-l);color:var(--amber)}
+.wsc{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.wsc .tp{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.wsc h4{font-size:14px;margin:4px 0 6px}.wsc p{font-size:13px;line-height:1.55;color:#3a4452}
+/* draft */
+.doc{background:#fff;border:1px solid var(--line);border-radius:6px;padding:40px 54px;font-family:'Source Serif 4',serif;font-size:15px;line-height:1.7;max-width:840px;box-shadow:0 2px 10px rgba(15,27,45,.05)}
+.doc h2{font-family:'Source Serif 4',serif;text-align:center;font-size:18px;margin-bottom:4px}
+.doc .sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px;font-family:Inter}
+.doc h4{font-size:15px;margin:22px 0 8px;font-weight:600}.doc p{margin-bottom:10px}
+.doc .gap{background:var(--amber-l);border:1px dashed var(--amber);border-radius:6px;padding:10px;font-family:Inter;font-size:13px;color:#7a5600;margin-bottom:10px}
+.doc .fresh{background:#e9f8ef;border-left:3px solid var(--green);padding:6px 10px;border-radius:4px;animation:flash 2s}
+@keyframes flash{0%{background:#b8ecd0}100%{background:#e9f8ef}}
+.doc .lawyer{background:var(--purple-l);border:1px dashed var(--purple);border-radius:6px;padding:10px;font-family:Inter;font-size:13px;color:#4f2fa0}
+.reviewbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;max-width:840px;flex-wrap:wrap}
+/* questions */
+.q{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.q .why{font-size:12px;color:var(--muted);margin:4px 0 10px}
+.q textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit;font-size:13px;min-height:62px;resize:vertical}
+.q .ans{background:var(--green-l);border-radius:8px;padding:10px;font-size:13px;margin-top:6px}
+.files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.file{font-size:12px;background:#f0f4fa;border:1px solid #dbe3ee;border-radius:6px;padding:4px 8px}
+/* chat */
+.chat{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;height:100vh}
+.chat .hd{padding:16px 18px;border-bottom:1px solid var(--line)}
+.chat .hd b{font-size:14px}.chat .hd div{font-size:12px;color:var(--muted);margin-top:2px}
+.msgs{flex:1;overflow-y:auto;padding:16px}
+.m{margin-bottom:12px;font-size:13px;line-height:1.55}
+.m.u{background:var(--navy);color:#fff;padding:9px 12px;border-radius:12px 12px 2px 12px;margin-left:40px}
+.m.a{background:#f4f6fa;padding:10px 12px;border-radius:12px 12px 12px 2px;margin-right:12px}
+.m.a ul{margin:6px 0 0 16px}.m.a li{margin:3px 0}
+.sugg{padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px}
+.sugg button{border:1px solid #d3dcf0;background:#f5f8ff;color:#2552b5;border-radius:14px;padding:5px 10px;font-size:12px}
+.sugg button:hover{background:#e5edff}
+.inp{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.inp input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-family:inherit;font-size:13px}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9aa6b8;margin-right:3px;animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+/* modal / toast */
+.modal{position:fixed;inset:0;background:rgba(15,27,45,.55);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.sheet{background:#fff;width:740px;max-height:86vh;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.sheet .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.sheet .pg{padding:30px 44px;overflow-y:auto;font-family:'Source Serif 4',serif;font-size:14.5px;line-height:1.7;background:#fcfcfb}
+.sheet .pg p{margin-bottom:10px}
+mark{background:#fff0a8;padding:1px 2px;border-radius:2px}
+del{background:#fde3e3;color:#a32f2f}ins{background:#dff5e8;color:#16794a;text-decoration:none}
+.x{margin-left:auto;border:0;background:none;font-size:20px;color:var(--muted)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;transition:.3s;z-index:60;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+/* client */
+.cwrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;overflow-y:auto;height:100vh}
+.chead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.steps{display:flex;gap:8px;margin:14px 0}.steps div{flex:1;height:6px;border-radius:3px;background:#e4e8ee}.steps div.d{background:var(--blue)}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7a4fd6,#2f6fed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.hidden{display:none!important}
+.banner{background:#fff4d6;border:1px solid #f0d58a;color:#7a5600;border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px}
+.case{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff;display:grid;grid-template-columns:64px 1fr;gap:14px}
+.rel{font-size:20px;font-weight:700;text-align:center}.rel small{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.bar{height:10px;border-radius:5px;display:flex;overflow:hidden;margin:8px 0}.bar div{height:100%}
+.mapnode{cursor:pointer}.mapnode:hover rect{filter:brightness(.95)}
+.insight{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f2f5;font-size:13.5px;line-height:1.5}
+.insight:last-child{border:0}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <aside class="side" id="side"></aside>
+  <main class="main" id="main">
+    <div class="topbar">
+      <div><h1 id="vt">Cockpit</h1><div class="az" id="vaz"></div></div>
+      <div class="spacer"></div>
+      <div class="toggle" id="roleToggle"><button class="on" data-role="lawyer">Kanzlei-Ansicht</button><button data-role="client">Mandanten-Ansicht</button></div>
+    </div>
+    <div id="view"></div>
+  </main>
+  <aside class="chat" id="chat">
+    <div class="hd"><b>✨ Akten-Assistent</b><div>Antwortet nur aus dieser Akte · jede Aussage mit Fundstelle</div></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="sugg" id="sugg"></div>
+    <div class="inp"><input id="ci" placeholder="Frage zur Akte stellen …"><button class="btn pri" id="cs">↑</button></div>
+  </aside>
+</div>
+<div class="cwrap hidden" id="clientApp"></div>
+<div class="modal" id="modal"><div class="sheet"><div class="hd"><b id="mt"></b><span id="ms" style="color:var(--muted);font-size:12px"></span><button class="x" onclick="closeM()">×</button></div><div class="pg" id="mb"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const S={role:'lawyer',case:null,view:'cockpit',answered:false,decided:false,added:new Set(),selSt:null,chatInit:false};
+const $=s=>document.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2800)}
+
+/* ================= DATEN ================= */
+const EX={
+ ART:{t:'Artikel rheinblick.de – Erstfassung (archiviert)',d:'04.12.2026, 06:30',p:3,src:'Monitoring-Archiv'},
+ ASt1:{t:'Screenshot Erstfassung, 06:41 Uhr',d:'04.12.2026',p:3,src:'Monitoring-Archiv'},
+ ASt2:{t:'Versionsvergleich v1 ↔ v2 (Überschrift geändert)',d:'05.12.2026',p:2,src:'Monitoring-Archiv'},
+ ASt3:{t:'Eidesstattliche Versicherung Dr. Albers',d:'10.12.2026',p:4,src:'KI-Entwurf, von Mandantin unterzeichnet'},
+ ASt4:{t:'Datenraum-Protokoll Series B',d:'02.02.–14.03.2026',p:18,src:'Mandantin'},
+ ASt5:{t:'Jahresabschluss 2025 Voltaro GmbH',d:'30.06.2026',p:42,src:'Mandantin'},
+ ASt6:{t:'Auskunft StA Köln: kein Ermittlungsverfahren',d:'09.12.2026',p:1,src:'Kanzlei'},
+ ASt7:{t:'Abmahnung und Zurückweisung',d:'07./09.12.2026',p:6,src:'Kanzlei'},
+ WS:{t:'[Gegenseite] Widerspruch mit Begründung',d:'28.12.2026',p:22,src:'beA'},
+ AG2:{t:'[Gegenseite] Anfrage-E-Mail an Mandantin',d:'03.12.2026, 22:14',p:1,src:'beA'},
+ AG4:{t:'[Gegenseite] Screenshot Artikel (spätere Fassung)',d:'undatiert',p:2,src:'beA'},
+ AG5:{t:'[Gegenseite] Eidesstattl. Versicherung Redakteur Morawe',d:'22.12.2026',p:3,src:'beA'},
+};
+const NEWEX={
+ ASt8:{t:'E-Mail Brightwater Capital: keine Strafanzeige erstattet',d:'29.12.2026',p:1,src:'Mandanten-App · NEU'},
+ ASt9:{t:'Screenshot Posteingang (Eingang 22:14, geöffnet 07:52)',d:'04.12.2026',p:1,src:'Mandanten-App · NEU'},
+ ASt10:{t:'Auswertung Lieferzeiten Q3/2026',d:'29.12.2026',p:3,src:'Mandanten-App · NEU'},
+};
+const lab=k=>k==='WS'?'Widerspruch':k==='ART'?'Artikel':k.replace(/^(ASt|AG)(\d+)$/,'$1 $2');
+const cite=(k,p)=>`<span class="cite" onclick="event.stopPropagation();openEx('${k}','${p||''}')">📎 ${lab(k)}${p?' · '+p:''}</span>`;
+
+const KIND={
+ unwahr:['k-unwahr','Unwahre Tatsachenbehauptung','p-red'],
+ verdacht:['k-verdacht','Unzulässige Verdachtsäußerung','p-amber'],
+ meinung:['k-meinung','Meinungsäußerung','p-blue'],
+ teil:['k-teil','Teilweise wahre Tatsache','p-purple'],
+ wahr:['k-wahr','Wahre Tatsache','p-green'],
+};
+const STM=()=>[
+ {n:1,k:'unwahr',antrag:true,t:'Überschrift: „Wie die Voltaro-Chefin ihre Investoren täuschte“',
+  ana:'Der Vorwurf der Täuschung hat einen überprüfbaren Tatsachenkern (bewusste Irreführung über Finanzzahlen). Wird durch Äußerung 2 „belegt“. Diese ist unwahr, also ist auch die Überschrift unwahr.',
+  ev:[['ASt4','S. 6–9','Alle Investoren hatten seit 02.02.2026 Zugriff auf die GuV inkl. Verlust'],['ASt3','Rn. 4','Eidesstattliche Versicherung der Mandantin']]},
+ {n:2,k:'unwahr',antrag:true,t:'„… verschwieg … den Investoren Verluste in Höhe von 12 Millionen Euro.“',
+  ana:'Klare Tatsachenbehauptung, durch das Datenraum-Protokoll widerlegt: Der Verlust von 12,3 Mio. € war offengelegt, und alle 9 Investoren haben das Dokument geöffnet.',
+  ev:[['ASt4','S. 6–9','Zugriffsprotokoll: 9 von 9 Investoren haben die GuV geöffnet'],['ASt5','S. 14','Verlust im Jahresabschluss ausgewiesen']]},
+ {n:3,k:'unwahr',antrag:true,t:'„Nach Informationen von rheinblick prüft die Staatsanwaltschaft Köln den Fall bereits.“',
+  ana:S.answered?'Unwahr: Die StA Köln bestätigt, dass kein Verfahren existiert, und der Investor bestätigt, keine Strafanzeige erstattet zu haben. Das Prozessrisiko ist ausgeräumt.':'Unwahr laut StA-Auskunft. <b>Risiko:</b> Der Widerspruch (S. 13) behauptet eine Strafanzeige eines Investors. Läge eine vor, könnte „prüft“ als wahr gelten. Daher Rückfrage an die Mandantin (Frage 1).',
+  ev:[['ASt6','','StA Köln: kein Ermittlungsverfahren'],...(S.answered?[['ASt8','','Investor Brightwater: keine Strafanzeige erstattet']]:[])]},
+ {n:4,k:'teil',antrag:false,t:'„Kunden warten seit Monaten auf ihre Lieferungen.“',
+  ana:'Teilweise wahr: Es gab Verzögerungen in Q3. Auf <b>KI-Empfehlung nicht beantragt</b>, um ein Teilunterliegen und eine Kostenquote zu vermeiden.'+(S.answered?' Die Auswertung bestätigt: 8 % der Bestellungen, im Schnitt 6 Wochen Verzögerung. Die Entscheidung war richtig.':''),
+  ev:S.answered?[['ASt10','S. 1–3','8 % der Bestellungen, Ø 6 Wochen, alle bis Okt. geliefert']]:[]},
+ {n:5,k:'meinung',antrag:false,t:'Insider-Zitat: „skrupellose Blenderin“',
+  ana:'Werturteil eines Dritten mit Sachbezug. Die Schwelle zur Schmähkritik ist nach der Rechtsprechung voraussichtlich nicht erreicht. <b>Angriff nicht empfohlen</b> (geringe Erfolgsaussicht).',ev:[]},
+ {n:6,k:'verdacht',antrag:true,t:'„Albers soll zudem Firmengelder für private Zwecke genutzt haben, u. a. für eine Ferienimmobilie auf Mallorca.“',
+  ana:'Verdachtsäußerung („soll“). Die Voraussetzungen zulässiger Verdachtsberichterstattung fehlen: kein Mindestbestand an Beweistatsachen (eine anonyme Quelle) und keine ausreichende Anhörung (Anfrage um 22:14 Uhr, Veröffentlichung 8 Std. später). Die Mandantin besitzt keine Immobilie auf Mallorca.',
+  ev:[['AG2','','Anfrage Do. 22:14 Uhr mit Frist „bis morgen früh“'],['ASt3','Rn. 9','Keine Immobilie auf Mallorca'],...(S.answered?[['ASt9','','E-Mail erst um 07:52 geöffnet, Artikel seit 06:30 online']]:[])]},
+ {n:7,k:'wahr',antrag:false,t:'„Im vergangenen Jahr hat Voltaro 40 Mitarbeitende entlassen.“',ana:'Zutreffend, daher zulässig. Nicht beantragt.',ev:[['ASt5','S. 22','Personalabbau 2025: 40 Stellen']]},
+];
+const ws=(n)=>`<span class="st ${KIND[STM().find(s=>s.n===n).k][0]} ${S.selSt===n?'sel':''}" onclick="selSt(${n})">`;
+const we=n=>`<span class="stn">${n}</span></span>`;
+
+const WSP=[
+ {id:'w1',sev:'high',type:'Widerspruch zur eigenen Anlage',t:'„Ausreichende Gelegenheit zur Stellungnahme“, doch die eigene Anlage AG 2 zeigt eine Anfrage um 22:14 Uhr',d:'Der Widerspruch (S. 7) behauptet eine angemessene Anhörung. Die Anfrage ging laut der eigenen Anlage AG 2 am Donnerstag um 22:14 Uhr ein, mit der Frist „bis morgen früh“. Der Artikel erschien Freitag um 06:30 Uhr, nach 8 Stunden über Nacht. Der Satz im Artikel „Eine Anfrage ließ das Unternehmen unbeantwortet“ ist damit irreführend.',c:[['WS','S. 7'],['AG2'],['ART']],sec:'IV',txt:'Die Antragsgegnerin hat der Antragstellerin keine ausreichende Gelegenheit zur Stellungnahme gegeben. Ausweislich der eigenen Anlage AG 2 ging die Anfrage am Donnerstag, 03.12.2026, um 22:14 Uhr ein, mit einer Frist „bis morgen früh“. Bereits um 06:30 Uhr wurde der Artikel veröffentlicht. Eine Anhörungsfrist von acht Nachtstunden genügt den Anforderungen an eine zulässige Verdachtsberichterstattung offenkundig nicht.'},
+ {id:'w2',sev:'high',type:'Stille Änderung des Artikels',t:'Das Fragezeichen in der Überschrift wurde erst am 05.12. eingefügt, und AG 4 zeigt die spätere Fassung',d:'Der Widerspruch (S. 11) argumentiert, die Überschrift sei als Frage („täuschte?“) formuliert und damit keine Tatsachenbehauptung. Das Monitoring-Archiv zeigt: Die Erstfassung vom 04.12., 06:30 Uhr, hatte <b>kein Fragezeichen</b>. Es wurde am 05.12. um 16:03 Uhr nach Eingang unserer Anfrage stillschweigend ergänzt. Die gegnerische Anlage AG 4 zeigt die spätere Fassung.',c:[['WS','S. 11'],['ASt1'],['ASt2'],['AG4']],sec:'V',txt:'Soweit die Antragsgegnerin vorträgt, die Überschrift sei als Frage formuliert, ist dies unzutreffend. Die Erstfassung vom 04.12.2026, 06:30 Uhr, enthielt kein Fragezeichen (Anlage ASt 1). Dieses wurde erst am 05.12.2026 um 16:03 Uhr nachträglich und ohne Kennzeichnung eingefügt (Anlage ASt 2). Die von der Antragsgegnerin vorgelegte Anlage AG 4 gibt die spätere Fassung wieder. Maßgeblich ist die ursprüngliche Veröffentlichung.'},
+ {id:'w3',sev:'high',type:'Widersprüchlicher Vortrag',t:'Der Widerspruch spricht von „mehreren Quellen“, der Artikel von „einem Insider“',d:'Der Widerspruch (S. 9) beruft sich auf „mehrere, voneinander unabhängige Quellen“. Der Artikel selbst nennt nur „einen Insider“, und die eidesstattliche Versicherung des Redakteurs (AG 5) erwähnt ebenfalls nur eine Quelle. Ein Mindestbestand an Beweistatsachen ist nicht dargetan.',c:[['WS','S. 9'],['ART'],['AG5','Rn. 3']],sec:'IV',txt:'Auch der erforderliche Mindestbestand an Beweistatsachen fehlt. Der Vortrag der Antragsgegnerin ist insoweit widersprüchlich: Während im Widerspruch von „mehreren, voneinander unabhängigen Quellen“ die Rede ist (S. 9), stützt sich der Artikel ausdrücklich auf „einen Insider“, und auch die eidesstattliche Versicherung des Redakteurs Morawe (Anlage AG 5, Rn. 3) benennt lediglich eine einzige, anonyme Quelle.'},
+ {id:'w4',sev:'med',type:'Dringlichkeit',t:'Die angebliche frühere Kenntnis im November bezieht sich auf Gerüchte, nicht auf die Äußerungen',d:'Der Widerspruch (S. 3) meint, die Mandantin habe schon im November von „Gerüchten“ auf LinkedIn gewusst. Die konkreten Äußerungen existierten aber erst ab dem 04.12. Kenntnis 04.12., Antrag 10.12.: 6 Tage.',c:[['WS','S. 3'],['ASt3','Rn. 2']],sec:'I',txt:'Der Einwand fehlender Dringlichkeit verfängt nicht. Maßgeblich ist die Kenntnis von der konkreten Verletzungshandlung, nicht von vagen Gerüchten. Die angegriffenen Äußerungen wurden erstmals am 04.12.2026 veröffentlicht; der Antrag folgte bereits am 10.12.2026.'},
+ {id:'w5',sev:'med',type:'Rechtsfehler',t:'§ 193 StGB (berechtigte Interessen) schützt keine bewusst unwahren Tatsachenbehauptungen',d:'Der Widerspruch (S. 15) beruft sich auf die Wahrnehmung berechtigter Interessen. An der Verbreitung unwahrer Tatsachenbehauptungen besteht nach ständiger Rechtsprechung kein schutzwürdiges Interesse, und für die Verdachtsäußerung fehlen die Sorgfaltsvoraussetzungen.',c:[['WS','S. 15']],sec:'II',txt:'Auf die Wahrnehmung berechtigter Interessen kann sich die Antragsgegnerin nicht berufen. An der Aufrechterhaltung und Weiterverbreitung unwahrer Tatsachenbehauptungen besteht kein schützenswertes Interesse.'},
+];
+const RED=()=>[
+ {t:'Strafanzeige eines Investors (Widerspruch S. 13)',d:S.answered?'Ausgeräumt: Investor Brightwater bestätigt schriftlich, keine Anzeige erstattet zu haben (ASt 8).':'Wenn eine Anzeige existiert, könnte „prüft“ als wahr gelten. Rückfrage an die Mandantin läuft (Frage 1).',st:S.answered?'ok':'open'},
+ {t:'Vollziehungsfrist § 929 Abs. 2 ZPO',d:'Zustellung im Parteibetrieb am 21.12.2026 erfolgt (Beschluss 18.12.). Frist gewahrt.',st:'ok'},
+ {t:'Insider-Zitat „skrupellose Blenderin“ nicht angegriffen',d:'Bewusst nicht beantragt. Die Gegenseite könnte es aufgreifen, um das Gesamtbild zu stützen. Ein Satz zur Einordnung ist empfohlen.',st:'weak'},
+ {t:'Kerngleicher Verstoß vom 27.12. (Facebook-Teaser)',d:'Ein Ordnungsmittelantrag (§ 890 ZPO) erhöht den Druck vor der Verhandlung. Entscheidung durch den Anwalt.',st:'legal'},
+];
+const RSP={ok:'<span class="pill p-green">✓ Abgesichert</span>',open:'<span class="pill p-blue">● Rückfrage läuft</span>',weak:'<span class="pill p-amber">▲ Beachten</span>',legal:'<span class="pill p-purple">◆ Ihre Entscheidung</span>'};
+
+const Q=[
+ {id:'q1',q:'Ist Ihnen eine Strafanzeige eines Investors bekannt? Hat sich die Staatsanwaltschaft je bei Ihnen gemeldet?',why:'Die Gegenseite behauptet eine Strafanzeige (Widerspruch S. 13). Wir müssen das sicher ausschließen.',ans:'Nein, nie. Brightwater ist der einzige Investor, mit dem es Diskussionen gab, und sie haben mir heute schriftlich bestätigt, keine Anzeige erstattet zu haben. E-Mail anbei.',files:['Brightwater_Bestaetigung.pdf']},
+ {id:'q2',q:'Wann genau haben Sie die Anfrage des Journalisten gesehen?',why:'Zeigt, dass Sie vor Veröffentlichung keine reale Chance zur Stellungnahme hatten.',ans:'Die Mail kam an info@ um 22:14 Uhr. Ich habe sie erst Freitag um 07:52 Uhr geöffnet, da war der Artikel schon seit über einer Stunde online.',files:['Screenshot_Posteingang.png']},
+ {id:'q3',q:'Können Sie die Lieferverzögerungen in Q3 beziffern?',why:'Diese Äußerung haben wir bewusst nicht angegriffen. Zahlen helfen, das Gesamtbild richtigzustellen.',ans:'Ca. 8 % der Bestellungen, im Schnitt 6 Wochen Verzögerung wegen eines Zulieferers. Alle Kunden waren bis Oktober beliefert.',files:['Lieferzeiten_Q3.xlsx']},
+];
+
+const OTHER={
+ vogt:{t:'Vogt ./. FitFuel GmbH',sub:'Bildnisrecht · §§ 22, 23 KUG · Werbung ohne Einwilligung',status:'Abmahnung: Entwurf fertig',frist:'08.01.',
+  sum:'Die Influencerin Lena Vogt (480k Follower) erscheint ohne Einwilligung in einer Instagram-Werbekampagne von FitFuel (Proteinriegel). Das Foto stammt von einem Event 2025, die Kampagne lief 6 Wochen mit Paid Reach.',
+  ins:[['🧮','<b>Fiktive Lizenzgebühr berechnet: 18.500 €</b> auf Basis von 6 vergleichbaren Kooperationsverträgen der Mandantin (Ø 3.100 € pro Woche Kampagnenlaufzeit) und der Paid Reach laut Ad-Library.'],['🔎','<b>Kampagne lief auf 3 Plattformen</b>: in der Meta Ad Library 14 Werbeanzeigen-Varianten gefunden, nicht nur die 2 bekannten. Alle wurden gesichert.'],['⚖️','<b>§ 23 KUG greift nicht</b>: Werbung ist kein Ereignis der Zeitgeschichte, das Eventfoto wurde kommerziell umgewidmet.'],['📄','Abmahnung, strafbewehrte Unterlassungserklärung und Kostennote sind als Entwurf vorbereitet.']],
+  acts:['Abmahnung prüfen','Lizenzberechnung öffnen','Beweissicherung ansehen']},
+ lindt:{t:'Lindt (Fotograf) ./. diverse',sub:'Urheberrecht · Unlizenzierte Bildnutzung',status:'23 Fälle gefunden · 19 Abmahnungen bereit',frist:'15.01.',
+  sum:'Der Fotograf Marco Lindt lässt sein Portfolio (1.240 Bilder) überwachen. Die Bildersuche hat 27 Treffer auf gewerblichen Websites gefunden.',
+  ins:[['✅','<b>4 Treffer aussortiert</b>: Abgleich mit der Lizenzdatenbank des Mandanten zeigt gültige Lizenzen (Getty-Weiterverkauf). Das vermeidet unberechtigte Abmahnungen.'],['🧮','<b>Schadensersatz pro Fall</b> nach MFM-Honorarempfehlungen berechnet, inkl. 100 % Zuschlag bei fehlender Urhebernennung, insgesamt 41.300 €.'],['🧭','<b>3 Verletzer im Ausland</b> (AT, CH, NL): Zuständigkeit und anwendbares Recht automatisch markiert.'],['📄','19 individualisierte Abmahnungen mit Screenshots, Zeitstempel und WHOIS-Daten sind vorbereitet.']],
+  acts:['Abmahnungen prüfen (19)','Treffer-Galerie öffnen','Aussortierte ansehen']},
+ stadtwerke:{t:'Stadtwerke Lindenau ./. Lindenauer Anzeiger',sub:'Gegendarstellung · § 11 LPresseG NRW',status:'Gegendarstellung: Entwurf',frist:'unverzüglich',
+  sum:'Der Lindenauer Anzeiger berichtet, die Stadtwerke hätten „die Preise heimlich um 38 % erhöht“. Tatsächlich: 12 %, öffentlich angekündigt am 01.10.',
+  ins:[['⏰','<b>Frist „unverzüglich“</b>: Der Artikel ist vom 22.12. Die Zuleitung sollte diese Woche erfolgen.'],['✍️','<b>Gegendarstellung formgerecht entworfen</b>: nur Tatsachen, angemessener Umfang (Länge des Ausgangsartikels geprüft), keine Wertungen. Die Unterschrift des Geschäftsführers ist vorgesehen.'],['⚠️','<b>2 Sätze im ersten Entwurf des Mandanten entfernt</b>: Sie enthielten Werturteile („tendenziös“) und hätten die Gegendarstellung insgesamt unzulässig gemacht.'],['📎','Beleg: Pressemitteilung vom 01.10. und Preisblatt sind automatisch angehängt.']],
+  acts:['Entwurf prüfen','An Mandant zur Unterschrift','Abdruckverlangen vorbereiten']},
+ saal:{t:'Prof. Saal ./. Plattformen (DSA)',sub:'Persönlichkeitsrecht · Notice & Action nach Art. 16 DSA',status:'37 Meldungen · 12 entfernt',frist:'laufend',
+  sum:'Nach einem TV-Interview wird Prof. Henrik Saal auf X, Instagram und TikTok massiv beleidigt und mit falschen Zitaten konfrontiert.',
+  ins:[['🧠','<b>412 Posts klassifiziert</b>: 37 rechtswidrig (Beleidigung, falsche Zitate), 94 grenzwertig, der Rest ist zulässige Kritik. Nur die 37 wurden gemeldet.'],['📮','<b>Meldungen nach Art. 16 DSA</b> plattformgerecht erstellt. 12 sind entfernt, bei 9 läuft die Frist, 16 wurden abgelehnt: Eskalation per Beschwerde nach Art. 20 DSA ist vorbereitet.'],['👤','<b>3 Wiederholungstäter identifiziert</b>, darunter 1 mit Klarnamen: Unterlassungsklage möglich.'],['📊','Wöchentlicher Bericht an den Mandanten wird automatisch erstellt.']],
+  acts:['Abgelehnte Meldungen eskalieren','Wiederholungstäter ansehen','Bericht senden']},
+};
+
+/* ================= SIDEBAR ================= */
+function side(){
+ let h=`<div class="logo" onclick="openCockpit()"><span class="dot"></span>Caseflow</div><div class="wn">Arbeitstitel · Demo</div>
+ <div class="nav ${S.view==='cockpit'?'active':''}" onclick="openCockpit()">🏠 Kanzlei-Cockpit</div>
+ <h6>Akten</h6>
+ <div class="nav ${S.case==='albers'?'active':''}" onclick="openCase('albers')">📰 Albers ./. Rheinblick <span class="badge">!</span></div>
+ ${Object.entries(OTHER).map(([k,o])=>`<div class="nav ${S.case===k?'active':''}" onclick="openCase('${k}')">${{vogt:'📸',lindt:'🖼️',stadtwerke:'✍️',saal:'🛡️'}[k]} ${o.t.split(' ./. ')[0]}</div>`).join('')}`;
+ if(S.case==='albers'){
+  const open=5-[...S.added].length;
+  h+=`<h6>Akte Albers</h6><div class="case-mini"><b>Albers ./. Rheinblick Medien GmbH</b><br>LG Hamburg · 324 O 512/26<br>Einstweilige Verfügung · Äußerungsrecht</div><div style="height:8px"></div>
+  ${[['overview','📋 Übersicht'],['stmt','🔍 Äußerungsanalyse'],['weak','🎯 Schwachstellen Gegenseite',open||'✓'],['map','🧠 Argumentationskarte'],['monitor','📡 Verbreitungs-Monitor',S.decided?'✓':'1'],['timeline','🕑 Zeitstrahl'],['cases','📚 Rechtsprechung'],['evidence','📎 Anlagen',S.answered?15:12,'b'],['questions','💬 Fragen an Mandantin',S.answered?'✓':'3'],['draft','✍️ Schriftsatz-Entwurf']]
+   .map(([v,l,b,c])=>`<div class="nav ${S.view===v?'active':''}" onclick="go('${v}')">${l}${b!==undefined?`<span class="badge ${c||''}" style="${b==='✓'?'background:var(--green)':''}">${b}</span>`:''}</div>`).join('')}`;
+ }
+ h+=`<div class="foot">RA Dr. Jonas Brenner<br>Brenner &amp; Kollegen · Medienrecht<br><span style="color:#5fd39a">● beA verbunden</span> · <span style="color:#5fd39a">● Monitoring aktiv</span></div>`;
+ $('#side').innerHTML=h;
+}
+
+/* ================= VIEWS ================= */
+const V={};
+V.cockpit=()=>`
+ <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Dienstag, 29. Dezember 2026</div>
+ <h2 style="font-size:22px;margin-bottom:16px">Guten Morgen, Dr. Brenner 👋</h2>
+ <div class="alert red">🚨 <div><b>Monitoring:</b> Neuer <b>kerngleicher Verstoß</b> gegen die einstweilige Verfügung Albers ./. Rheinblick, Facebook-Teaser vom 27.12. Ordnungsmittelantrag empfohlen.</div><div class="spacer"></div><button class="btn sec" onclick="openCase('albers');go('monitor')">Ansehen →</button></div>
+ <div class="grid g3">
+  <div class="card"><h3>⏰ Fristen (14 Tage)</h3><div class="feed">
+   <div><span class="t">sofort</span>Stadtwerke: Gegendarstellung „unverzüglich“</div>
+   <div><span class="t">08.01.</span>Vogt: Abmahnung versenden (empfohlen)</div>
+   <div><span class="t">14.01.</span><b>Albers: Stellungnahme LG Hamburg</b></div>
+   <div><span class="t">15.01.</span>Lindt: Abmahnungen Charge 2</div>
+   <div><span class="t">21.01.</span>Albers: Mündliche Verhandlung</div></div></div>
+  <div class="card"><h3>📨 Neu eingegangen</h3><div class="feed">
+   <div><span class="t">28.12.</span>beA: Widerspruch Rheinblick (22 S. + AG 1–5) · <b>analysiert</b></div>
+   <div><span class="t">27.12.</span>Monitoring: Facebook-Teaser Rheinblick</div>
+   <div><span class="t">23.12.</span>DSA: X entfernt 4 Posts (Saal)</div>
+   <div><span class="t">22.12.</span>Stadtwerke: Artikel weitergeleitet</div></div></div>
+  <div class="card"><h3>✨ Diese Woche erledigt durch KI</h3><div class="feed">
+   <div><span class="t">412</span>Posts klassifiziert (Saal)</div>
+   <div><span class="t">27</span>Bildtreffer geprüft, 4 aussortiert (Lindt)</div>
+   <div><span class="t">22 S.</span>Widerspruch analysiert, 5 Schwachstellen</div>
+   <div><span class="t">~19 Std.</span>geschätzte Zeitersparnis</div></div></div>
+ </div>
+ <div class="card"><h3>📁 Aktive Akten</h3>
+ <table><tr><th>Akte</th><th>Gebiet</th><th>Status</th><th>Nächste Frist</th><th>KI-Hinweis</th></tr>
+  <tr class="row" onclick="openCase('albers')"><td><b>Albers ./. Rheinblick Medien GmbH</b><br><span style="color:var(--muted);font-size:12px">LG Hamburg · 324 O 512/26</span></td><td>Äußerungsrecht · eV</td><td><span class="pill p-blue">Widerspruch eingegangen</span></td><td><b>14.01.</b></td><td><span class="pill p-red">5 Schwachstellen · 1 Verstoß</span></td></tr>
+  ${Object.entries(OTHER).map(([k,o])=>`<tr class="row" onclick="openCase('${k}')"><td><b>${o.t}</b></td><td>${o.sub.split(' · ')[0]}</td><td><span class="pill p-grey">${o.status}</span></td><td>${o.frist}</td><td><span class="pill p-purple">${o.ins.length} Hinweise</span></td></tr>`).join('')}
+ </table></div>`;
+
+V.other=()=>{const o=OTHER[S.case];return `
+ <div class="grid g2">
+  <div class="card"><h3>Sachverhalt</h3><div style="font-size:13.5px;line-height:1.6">${o.sum}</div>
+   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill p-grey">${o.sub}</span><span class="pill p-blue">${o.status}</span><span class="pill p-amber">Frist: ${o.frist}</span></div></div>
+  <div class="card"><h3>Nächste Schritte</h3>${o.acts.map((a,i)=>`<button class="btn ${i?'sec':'pri'}" style="width:100%;margin-bottom:8px" onclick="toast('Demo: „${a}“ öffnet sich hier in der echten Anwendung')">${a}</button>`).join('')}</div>
+ </div>
+ <div class="card"><h3>✨ Was die KI in dieser Akte gefunden hat</h3>${o.ins.map(i=>`<div class="insight"><div style="font-size:18px">${i[0]}</div><div>${i[1]}</div></div>`).join('')}</div>
+ <div class="banner">Demo-Hinweis: Diese Akte ist zur Illustration verkürzt. Die vollständig klickbare Akte ist <a href="#" onclick="openCase('albers');return false">Albers ./. Rheinblick</a>.</div>`};
+
+V.overview=()=>{const st=STM();return `
+ <div class="alert red">⏰ <div><b>Stellungnahme bis 14.01.2027</b> (16 Tage) · Mündliche Verhandlung <b>21.01.2027</b>, LG Hamburg, Pressekammer. Entwurf ${S.answered?'<b>fertig zur Prüfung</b>':'zu <b>80 %</b> fertig, 2 Antworten der Mandantin offen'}.</div><div class="spacer"></div><button class="btn sec" onclick="go('draft')">Zum Entwurf →</button></div>
+ <div class="alert amber">📡 <div><b>Kerngleicher Verstoß erkannt:</b> Rheinblick-Facebook-Teaser vom 27.12. wiederholt den Täuschungsvorwurf.</div><div class="spacer"></div><button class="btn sec" onclick="go('monitor')">Ansehen →</button></div>
+ <div class="grid g4">
+  <div class="card stat"><div class="k">Streitwert (eV)</div><div class="v">80.000 €</div><div class="s">4 Äußerungen beantragt</div></div>
+  <div class="card stat"><div class="k">Äußerungen geprüft</div><div class="v">7</div><div class="s">4 beantragt · 3 bewusst nicht</div></div>
+  <div class="card stat"><div class="k">Schwachstellen Gegenseite</div><div class="v">5</div><div class="s">davon 3 mit hoher Wirkung</div></div>
+  <div class="card stat"><div class="k">Zeitersparnis</div><div class="v">~${S.answered?9:8} Std.</div><div class="s">ggü. manueller Bearbeitung</div></div>
+ </div>
+ <div class="card"><h3>Verfahrensstand</h3><div class="pipe"><div class="done">Kenntnis<br>04.12.</div><div class="done">Abmahnung<br>07.12.</div><div class="done">Antrag eV<br>10.12.</div><div class="done">eV erlassen<br>18.12.</div><div class="done">Vollzogen<br>21.12.</div><div class="done">Widerspruch<br>28.12.</div><div class="cur">Stellungnahme<br>bis 14.01.</div><div>Verhandlung<br>21.01.</div></div></div>
+ <div class="grid g2">
+  <div class="card"><h3>✨ KI-Zusammenfassung</h3><div style="line-height:1.6;font-size:13.5px">
+   rheinblick.de veröffentlichte am 04.12. einen Artikel über unsere Mandantin Dr. Katrin Albers (CEO Voltaro GmbH). Die Pressekammer hat am 18.12. eine einstweilige Verfügung gegen 4 von 7 Äußerungen erlassen. Die Antragsgegnerin hat am 28.12. Widerspruch eingelegt.<br><br>
+   <b>Stärkste Punkte für uns:</b> Das Fragezeichen in der Überschrift wurde nachträglich eingefügt ${cite('ASt2')}, und die Anhörung bestand aus 8 Nachtstunden ${cite('AG2')}.<br>
+   <b>Risiko:</b> ${S.answered?'keines offen, die behauptete Strafanzeige ist widerlegt':'die behauptete Strafanzeige eines Investors (Widerspruch S. 13). Rückfrage an die Mandantin läuft'}.<br><br>
+   <a href="#" onclick="go('weak');return false">🎯 5 Schwachstellen im Widerspruch ansehen →</a></div></div>
+  <div class="card"><h3>Aktivität</h3><div class="feed">
+   ${S.answered?'<div><span class="t">soeben</span>✅ Mandantin hat 3 Fragen beantwortet · ASt 8–10 angelegt · Entwurf aktualisiert</div>':''}
+   <div><span class="t">28.12.</span>📨 beA: Widerspruch (22 S.) · in 3 Min. analysiert · 3 Fragen an Mandantin vorbereitet</div>
+   <div><span class="t">27.12.</span>📡 Monitoring: kerngleicher Verstoß auf Facebook</div>
+   <div><span class="t">21.12.</span>✅ Vollziehung: Zustellung per Gerichtsvollzieher</div>
+   <div><span class="t">18.12.</span>⚖️ Beschluss: eV antragsgemäß erlassen</div>
+   <div><span class="t">05.12.</span>📡 Monitoring: Überschrift stillschweigend geändert, beide Versionen gesichert</div>
+  </div></div>
+ </div>`};
+
+V.stmt=()=>{const st=STM();const sel=S.selSt?st.find(s=>s.n===S.selSt):null;return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Äußerungsanalyse</div>Jede Aussage des Artikels wurde eingeordnet (Tatsache, Meinung, Verdacht), gegen die Akte geprüft und mit einer Empfehlung versehen, ob sie angegriffen werden soll. Klicken Sie auf eine markierte Passage.</div>
+ <div class="legend">${Object.values(KIND).map(k=>`<span class="st ${k[0]}" style="cursor:default">${k[1]}</span>`).join('')}</div>
+ <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
+  <div class="article">
+   <div class="src">rheinblick.de · Wirtschaft · 04.12.2026, 06:30 Uhr · von Jens Morawe · <b>Erstfassung (archiviert)</b></div>
+   <h2>${ws(1)}Wie die Voltaro-Chefin ihre Investoren täuschte${we(1)}</h2>
+   <p class="lead">Das Kölner Batterie-Start-up Voltaro galt als Hoffnungsträger. Recherchen von rheinblick zeichnen ein anderes Bild.</p>
+   <p>${ws(2)}Bei der Series-B-Finanzierungsrunde im Frühjahr verschwieg Gründerin Dr. Katrin Albers den Investoren Verluste in Höhe von 12 Millionen Euro.${we(2)} ${ws(3)}Nach Informationen von rheinblick prüft die Staatsanwaltschaft Köln den Fall bereits.${we(3)}</p>
+   <p>${ws(4)}Kunden warten seit Monaten auf ihre Lieferungen.${we(4)} Ein Insider, der anonym bleiben möchte, beschreibt Albers als ${ws(5)}„skrupellose Blenderin“${we(5)}. ${ws(6)}Albers soll zudem Firmengelder für private Zwecke genutzt haben, unter anderem für eine Ferienimmobilie auf Mallorca.${we(6)}</p>
+   <p>${ws(7)}Im vergangenen Jahr hat Voltaro 40 Mitarbeitende entlassen.${we(7)} Eine Anfrage von rheinblick ließ das Unternehmen unbeantwortet.</p>
+  </div>
+  <div class="sticky">${sel?`<div class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="font-size:15px">Äußerung ${sel.n}</b><span class="pill ${KIND[sel.k][2]}">${KIND[sel.k][1]}</span><div class="spacer"></div>${sel.antrag?'<span class="pill p-green">✓ in eV verboten</span>':'<span class="pill p-grey">nicht beantragt</span>'}</div>
+    <div class="quote" style="font-family:'Source Serif 4',serif;font-style:italic;margin-bottom:10px">${sel.t}</div>
+    <div class="ai" style="padding:10px 12px;margin-bottom:10px"><div class="lbl">✨ Einordnung</div>${sel.ana}</div>
+    ${sel.ev.length?'<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px">BELEGE</div>'+sel.ev.map(e=>`<div style="font-size:13px;margin:5px 0">${cite(e[0],e[1])} ${e[2]}</div>`).join(''):''}</div>`
+   :`<div class="card"><h3>Übersicht</h3>${st.map(s=>`<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f0f2f5;cursor:pointer" onclick="selSt(${s.n})"><b style="width:18px">${s.n}</b><span class="pill ${KIND[s.k][2]}">${KIND[s.k][1]}</span><div class="spacer"></div>${s.antrag?'<span class="pill p-green">beantragt</span>':'<span class="pill p-grey">nicht beantragt</span>'}</div>`).join('')}
+    <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Antragsstrategie</div>Nur die 4 klar angreifbaren Äußerungen wurden beantragt. Die Äußerungen 4, 5 und 7 hätten ein Teilunterliegen und eine Kostenquote riskiert.</div></div>`}
+  </div>
+ </div>`};
+
+function extra(sec){return WSP.filter(w=>w.sec===sec&&S.added.has(w.id)).map(w=>`<p class="ws-p">${w.txt} <span class="pill" style="background:#fff0c2;color:#8a6500;font-family:Inter">🎯 aus Schwachstellen-Analyse</span></p>`).join('')}
+function addWS(id){S.added.add(id);toast('In den Schriftsatz übernommen ✓');render()}
+function addAllWS(){WSP.forEach(w=>S.added.add(w.id));toast('Alle 5 Argumente übernommen');go('draft')}
+V.weak=()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Gegnerische Prüfung des Widerspruchs (28.12.2026, 22 Seiten)</div>Jeder Satz des Widerspruchs wurde auf <b>Widersprüche</b> (auch zu den eigenen Anlagen), <b>Behauptungen ohne Beleg</b>, <b>Rechtsfehler</b> und <b>Abweichungen von archivierten Fassungen</b> geprüft, gegen die Akte, das Monitoring-Archiv und die Rechtsprechung. Zu jedem Fund gibt es einen fertigen Absatz für den Schriftsatz.</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="font-size:15px">🎯 Schwachstellen im Widerspruch <span style="color:var(--muted);font-weight:400">(${WSP.length})</span></h3><div class="spacer"></div><button class="btn pri" onclick="addAllWS()">Alle in Schriftsatz übernehmen</button></div>
+ ${WSP.map(w=>`<div class="wsc"><div style="display:flex;gap:8px;align-items:center"><span class="sev ${w.sev}">${w.sev==='high'?'Hohe Wirkung':'Mittel'}</span><span class="tp">${w.type}</span><div class="spacer"></div>${S.added.has(w.id)?'<span class="pill p-green">✓ im Entwurf</span>':`<button class="btn sec sm" onclick="addWS('${w.id}')">+ In Schriftsatz</button>`}</div><h4>${w.t}</h4><p>${w.d}</p><div style="margin-top:8px">${w.c.map(c=>cite(c[0],c[1])).join(' ')}</div></div>`).join('')}
+ <h3 style="font-size:15px;margin:22px 0 10px">🛡️ Belastungstest: Wo sind wir angreifbar?</h3>
+ <div class="card">${RED().map(r=>`<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f0f2f5"><div style="width:150px;flex-shrink:0">${RSP[r.st]}</div><div><b style="font-size:13.5px">${r.t}</b><div style="font-size:13px;color:#4b5565;margin-top:2px">${r.d}</div></div></div>`).join('')}</div>`;
+
+V.monitor=()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Verbreitungs-Monitor</div>Seit dem 04.12. werden Web, Social Media und Suchmaschinen auf die Äußerungen überwacht. Jede Fassung wird mit Zeitstempel archiviert, sodass gerichtsfeste Beweise automatisch entstehen.</div>
+ <div class="card"><h3>📡 Fundstellen (9)</h3><table>
+  <tr><th>Quelle</th><th>Inhalt</th><th>Datum</th><th>Einordnung</th><th>Aktion</th></tr>
+  <tr><td><b>facebook.com/rheinblick</b></td><td>Teaser: „Voltaro-Chefin: Täuschung der Investoren? Die ganze Geschichte“</td><td>27.12.</td><td><span class="pill p-red">Kerngleicher Verstoß gegen eV</span></td><td>${S.decided?'<span class="pill p-green">✓ im Entwurf</span>':'<button class="btn red sm" onclick="decide()">Ordnungsmittelantrag</button>'}</td></tr>
+  <tr><td><b>rheinblick.de</b> (Artikel v2)</td><td>Überschrift mit „?“ ergänzt, Text unverändert</td><td>05.12., 16:03</td><td><span class="pill p-amber">Stille Änderung</span></td><td>${cite('ASt2')}</td></tr>
+  <tr><td><b>rheinblick.de</b> (Artikel)</td><td>Artikel nach Zustellung der eV entfernt</td><td>21.12.</td><td><span class="pill p-green">✓ Befolgt</span></td><td>—</td></tr>
+  <tr><td><b>startupwatch-blog.de</b></td><td>Übernimmt die Äußerungen 1 und 2 wörtlich</td><td>06.12.</td><td><span class="pill p-amber">Weiterverbreitung durch Dritte</span></td><td><button class="btn sec sm" onclick="toast('Demo: Abmahnung gegen startupwatch-blog.de vorbereitet')">Abmahnung</button></td></tr>
+  <tr><td><b>Google Autocomplete</b></td><td>„voltaro betrug“</td><td>seit 08.12.</td><td><span class="pill p-amber">Suchvorschlag</span></td><td><button class="btn sec sm" onclick="toast('Demo: Löschungsantrag an Google vorbereitet')">Löschungsantrag</button></td></tr>
+  <tr><td><b>LinkedIn</b></td><td>214 Shares · 3 Posts übernehmen Äußerung 2</td><td>04.–09.12.</td><td><span class="pill p-amber">Weiterverbreitung</span></td><td><button class="btn sec sm" onclick="toast('Demo: 3 Meldungen nach Art. 16 DSA vorbereitet')">DSA-Meldung</button></td></tr>
+  <tr><td><b>X (Twitter)</b></td><td>41 Posts, davon 6 mit Äußerung 2 oder 3</td><td>04.–07.12.</td><td><span class="pill p-grey">Geprüft</span></td><td><button class="btn sec sm" onclick="toast('Demo: 6 Meldungen nach Art. 16 DSA vorbereitet')">DSA-Meldung (6)</button></td></tr>
+ </table></div>
+ <div class="card"><h3>🔀 Versionsvergleich rheinblick.de</h3>
+  <div class="grid g11"><div class="box" style="background:#fbf3f3;border:1px solid #f1dcdc;border-radius:8px;padding:14px"><div style="font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px">v1 · 04.12.2026, 06:30 ${cite('ASt1')}</div><div style="font-family:'Source Serif 4',serif;font-size:18px;font-weight:600">Wie die Voltaro-Chefin ihre Investoren täuschte</div></div>
+  <div style="background:#f2f9f5;border:1px solid #d6eee0;border-radius:8px;padding:14px"><div style="font-size:11px;color:var(--muted);font-weight:600;margin-bottom:6px">v2 · 05.12.2026, 16:03 (ohne Kennzeichnung) ${cite('ASt2')}</div><div style="font-family:'Source Serif 4',serif;font-size:18px;font-weight:600">Wie die Voltaro-Chefin ihre Investoren täuschte<ins>?</ins></div></div></div>
+  <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Bedeutung</div>Die Gegenseite stützt ihren Widerspruch auf die Frageform (S. 11) und legt mit AG 4 nur v2 vor. Unser Archiv belegt die Erstfassung. Siehe Schwachstelle „Stille Änderung“.</div></div>`;
+
+V.timeline=()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Visueller Zeitstrahl</div>Wer hat wann was getan, in drei Spuren. Fristen und Auffälligkeiten werden automatisch markiert. Klicken Sie auf einen Punkt, um das Dokument zu öffnen.</div>
+ <div class="card" style="padding:10px">${tlSvg()}</div>
+ <div class="grid g3">
+  <div class="card"><h3>✅ Dringlichkeit</h3><div style="font-size:13px;line-height:1.55">Kenntnis 04.12., Antrag 10.12.: <b>6 Tage</b>. Deutlich innerhalb der Faustregel von ca. 1 Monat.</div></div>
+  <div class="card"><h3>✅ Vollziehungsfrist</h3><div style="font-size:13px;line-height:1.55">Beschluss 18.12., Parteizustellung 21.12. Die Monatsfrist nach § 929 Abs. 2 ZPO ist gewahrt.</div></div>
+  <div class="card"><h3>⚠️ Anhörung</h3><div style="font-size:13px;line-height:1.55">Anfrage Do. 22:14 Uhr, Veröffentlichung Fr. 06:30 Uhr: <b>8 Stunden über Nacht</b>.</div></div>
+ </div>`;
+function tlSvg(){
+ const X=d=>{const t=new Date(d+'T12:00:00Z');const a=new Date('2026-12-01T00:00:00Z');return 160+(t-a)/864e5*(900/54)};
+ const L={M:85,R:200,G:310};
+ const ev=[
+  ['2026-12-03','R','Anfrage 22:14','AG2',1,'end'],['2026-12-04','R','Artikel 06:30','ART',0,'middle'],['2026-12-04','M','Kenntnis','ASt3',0],['2026-12-05','R','„?“ ergänzt ⚠','ASt2',2,'start'],
+  ['2026-12-07','M','Abmahnung','ASt7',1],['2026-12-09','R','Zurückweisung','ASt7',1,'start'],['2026-12-10','G','Antrag eV','',0],['2026-12-18','G','eV erlassen','',1],
+  ['2026-12-21','G','Vollziehung','',0],['2026-12-27','R','FB-Teaser ⚠','',0],['2026-12-28','R','Widerspruch','WS',1],
+  ...(S.answered?[['2026-12-29','M','Antworten (ASt 8–10)','ASt8',2]]:[]),
+  ['2027-01-14','G','Stellungnahme','',2],['2027-01-21','G','Verhandlung','',0],
+ ];
+ const off=[-16,24,-34];
+ const days=['2026-12-01','2026-12-15','2027-01-01','2027-01-15'].map(d=>`<line x1="${X(d)}" y1="30" x2="${X(d)}" y2="372" stroke="#eef1f5"/><text x="${X(d)+4}" y="384" font-size="11" fill="#9aa6b8" font-family="Inter">${d.slice(8)}.${d.slice(5,7)}.</text>`).join('');
+ const lanes=Object.entries({M:'Mandantin',R:'Rheinblick',G:'Gericht'}).map(([k,v])=>`<line x1="150" y1="${L[k]}" x2="1085" y2="${L[k]}" stroke="#dfe5ee" stroke-width="2"/><text x="10" y="${L[k]+4}" font-size="12.5" font-weight="600" fill="#1b2430" font-family="Inter">${v}</text>`).join('');
+ const band=(a,b,l,col,txt,dy)=>`<rect x="${X(a)}" y="${L[l]-12}" width="${Math.max(6,X(b)-X(a))}" height="24" fill="${col}" opacity=".16" rx="4"/><text x="${(X(a)+X(b))/2}" y="${L[l]+dy}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}" font-family="Inter">${txt}</text>`;
+ const bands=band('2026-12-04','2026-12-10','M','#1f9d61','Dringlichkeit: 6 Tage ✓',50)+band('2026-12-18','2027-01-18','G','#9aa6b8','Vollziehungsfrist 1 Monat, erledigt 21.12. ✓',42);
+ const dots=ev.map(e=>{const x=X(e[0]),y=L[e[1]],o=off[e[4]];const warn=e[2].includes('⚠');const fut=e[0]>'2026-12-29';return `<g style="cursor:${e[3]?'pointer':'default'}" ${e[3]?`onclick="openEx('${e[3]}')"`:''}><line x1="${x}" y1="${y}" x2="${x}" y2="${y+o+(o<0?4:-10)}" stroke="#c8d2e0"/><circle cx="${x}" cy="${y}" r="6" fill="${warn?'#d64545':fut?'#fff':'#2f6fed'}" stroke="${fut?'#2f6fed':'#fff'}" stroke-width="2"/><text x="${x}" y="${y+o}" text-anchor="${e[5]||'middle'}" font-size="11" font-weight="500" fill="#3a4452" font-family="Inter">${e[2]}</text></g>`}).join('');
+ const today=`<line x1="${X('2026-12-29')}" y1="40" x2="${X('2026-12-29')}" y2="345" stroke="#7a4fd6" stroke-dasharray="4 4"/><text x="${X('2026-12-29')+4}" y="46" font-size="11" font-weight="700" fill="#7a4fd6" font-family="Inter">heute</text>`;
+ return `<svg viewBox="0 0 1100 392" style="width:100%;height:auto">${days}${lanes}${bands}${today}${dots}</svg>`;
+}
+
+const MN=()=>[
+ {id:'r',x:550,y:320,l:'eV bestätigen · §§ 1004 analog, 823 BGB i.V.m. APR',k:'root',d:'Ziel der mündlichen Verhandlung: Bestätigung der eV vom 18.12.2026.'},
+ {id:'b1',x:290,y:170,l:'1 · Dringlichkeit',k:'branch',p:'r'},{id:'b2',x:810,y:170,l:'2 · Unwahre Tatsachen',k:'branch',p:'r'},
+ {id:'b3',x:770,y:470,l:'3 · Verdachtsberichterstattung',k:'branch',p:'r'},{id:'b4',x:540,y:520,l:'4 · Verhalten Gegenseite',k:'branch',p:'r'},{id:'b5',x:250,y:450,l:'5 · Bewusst nicht beantragt',k:'branch',p:'r'},
+ {id:'a1',x:120,y:80,l:'Kenntnis 04.12. · ASt 3',k:'ok',p:'b1',d:cite('ASt3','Rn. 2')},
+ {id:'a2',x:330,y:60,l:'Antrag nach 6 Tagen',k:'ok',p:'b1',d:'Kenntnis 04.12., Antrag 10.12.'},
+ {id:'a3',x:105,y:200,l:'✗ „Gerüchte im Nov.“ ★',k:'them',p:'b1',d:WSP[3].d},
+ {id:'c1',x:690,y:55,l:'Verluste offengelegt · ASt 4',k:'ok',p:'b2',d:cite('ASt4','S. 6–9')},
+ {id:'c2',x:960,y:80,l:'Kein Verfahren · ASt 6',k:'ok',p:'b2',d:cite('ASt6')},
+ {id:'c3',x:990,y:170,l:S.answered?'Keine Anzeige · ASt 8':'Strafanzeige? → Frage 1',k:S.answered?'ok':'open',p:'b2',d:S.answered?cite('ASt8'):'Rückfrage an die Mandantin läuft.'},
+ {id:'c4',x:940,y:255,l:'★ „?“ erst am 05.12.',k:'star',p:'b2',d:WSP[1].d},
+ {id:'d1',x:990,y:395,l:'★ Anhörung: 8 Std. nachts',k:'star',p:'b3',d:WSP[0].d},
+ {id:'d2',x:1000,y:490,l:'★ Nur 1 anonyme Quelle',k:'star',p:'b3',d:WSP[2].d},
+ {id:'d3',x:950,y:570,l:'Keine Immobilie · ASt 3',k:'ok',p:'b3',d:cite('ASt3','Rn. 9')},
+ {id:'e1',x:690,y:610,l:'Stille Änderung · ASt 2',k:'ok',p:'b4',d:cite('ASt2')},
+ {id:'e2',x:430,y:610,l:'FB-Teaser 27.12. → § 890 ZPO',k:'legal',p:'b4',d:'Kerngleicher Verstoß. Ordnungsmittelantrag: Ihre Entscheidung.'},
+ {id:'f1',x:95,y:380,l:'Lieferverzug (teils wahr)',k:'muted',p:'b5',d:STM()[3].ana},
+ {id:'f2',x:90,y:470,l:'„Blenderin“ (Meinung)',k:'muted',p:'b5',d:STM()[4].ana},
+ {id:'f3',x:170,y:560,l:'40 Entlassungen (wahr)',k:'muted',p:'b5',d:STM()[6].ana},
+];
+const MS={root:['#0f1b2d','#fff'],branch:['#22385a','#fff'],ok:['#e3f6ec','#16794a'],them:['#fde8e8','#a32f2f'],star:['#fff1c2','#7a5600'],open:['#e8f0fe','#2552b5'],legal:['#efe8fd','#5b35b5'],muted:['#eef1f5','#5b6575']};
+V.map=()=>{const n=MN();const by=Object.fromEntries(n.map(x=>[x.id,x]));const w=t=>Math.max(90,t.length*6.5+26);
+ const edges=n.filter(x=>x.p).map(x=>{const a=by[x.p];return `<path d="M${a.x},${a.y} C${(a.x+x.x)/2},${a.y} ${(a.x+x.x)/2},${x.y} ${x.x},${x.y}" stroke="${x.k==='branch'?'#9fb0c8':'#cfd8e4'}" stroke-width="${x.k==='branch'?2.5:1.5}" fill="none"/>`}).join('');
+ const nodes=n.map(x=>{const [bg,fg]=MS[x.k];const W=w(x.l);const H=x.k==='root'?44:x.k==='branch'?34:28;return `<g class="mapnode" onclick="mapSel('${x.id}')"><rect x="${x.x-W/2}" y="${x.y-H/2}" width="${W}" height="${H}" rx="${H/2}" fill="${bg}" stroke="${x.k==='star'?'#e0a800':'none'}" stroke-width="1.5"/><text x="${x.x}" y="${x.y+4}" text-anchor="middle" font-size="${x.k==='root'?13:12}" font-weight="${['root','branch'].includes(x.k)?700:600}" fill="${fg}" font-family="Inter">${x.l}</text></g>`}).join('');
+ return `<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Automatisch aus Akte, Artikel und Widerspruch erstellt</div>Der ganze Fall auf einen Blick: Anspruchsvoraussetzungen, unsere Belege, Einwände der Gegenseite und gefundene Schwachstellen (★). Die Karte aktualisiert sich live. Knoten anklicken.</div>
+ <div class="card" style="padding:8px"><svg viewBox="0 0 1100 650" style="width:100%;height:auto">${edges}${nodes}</svg>
+ <div style="display:flex;gap:14px;flex-wrap:wrap;padding:6px 12px 10px;font-size:12px;color:var(--muted)"><span><span class="pill p-green">●</span> belegt</span><span><span class="pill p-red">✗</span> Einwand Gegenseite</span><span><span class="pill p-amber">★</span> Schwachstelle gefunden</span><span><span class="pill p-blue">●</span> offen</span><span><span class="pill p-purple">◆</span> Ihre Entscheidung</span><span><span class="pill p-grey">●</span> nicht beantragt</span></div></div>
+ <div class="card" id="mapd"><span style="color:var(--muted)">Knoten auswählen, um Details und Fundstellen zu sehen.</span></div>`};
+function mapSel(id){const x=MN().find(n=>n.id===id);$('#mapd').innerHTML=`<h3>${x.l}</h3><div style="font-size:13.5px;line-height:1.6">${x.d||'Ast: Unterpunkte anklicken.'}</div>`}
+
+const CASESL=[
+ {c:'OLG Hamburg, Urt. v. 12.09.2023 – 7 U 41/23',rel:93,out:'pro',h:'Eine Anhörungsfrist von wenigen Stunden über Nacht genügt bei schwerwiegenden Vorwürfen nicht. Die Verdachtsberichterstattung ist unzulässig.',use:'Kernargument zur Anhörung (Abschnitt IV).'},
+ {c:'LG Hamburg, Urt. v. 03.05.2024 – 324 O 118/24',rel:89,out:'pro',h:'Ein nachträglich eingefügtes Fragezeichen ändert nichts an der Einordnung der ursprünglichen Überschrift als Tatsachenbehauptung.',use:'Gleiche Kammer! Stützt Abschnitt V.'},
+ {c:'Ständige BGH-Rechtsprechung zur Verdachtsberichterstattung',rel:87,out:'pro',h:'Voraussetzungen: Mindestbestand an Beweistatsachen, öffentliches Informationsinteresse, keine Vorverurteilung, vorherige Stellungnahme des Betroffenen.',use:'Prüfungsmaßstab für Äußerung 6.'},
+ {c:'OLG Köln, Urt. v. 21.11.2022 – 15 U 203/22',rel:72,out:'contra',h:'Die Wiedergabe eines abwertenden Insider-Zitats ist als Meinungsäußerung zulässig, wenn ein Sachbezug besteht.',use:'⚠ <b>Gegenseite wird das zitieren.</b> Unproblematisch, weil wir das Zitat bewusst nicht angegriffen haben. Das sollten wir aktiv so darstellen.'},
+];
+V.cases=()=>`
+ <div class="banner">⚠ <b>Demo-Daten:</b> Alle Entscheidungen, Aktenzeichen und Statistiken auf dieser Seite sind für die Demo erfunden. Das echte Produkt nutzt nur verifizierte Quellen (öffentliche Datenbanken, lizenzierte Verlage), verlinkt jede Fundstelle und zitiert nie aus dem Gedächtnis des Modells.</div>
+ <div class="grid g2">
+  <div class="card"><h3>📊 Pressekammer LG Hamburg · Widerspruchsverfahren in Äußerungssachen</h3>
+   <div style="font-size:13px;color:var(--muted)">58 vergleichbare Verfahren 2021–2026 (illustrativ)</div>
+   <div class="bar"><div style="width:64%;background:var(--green)"></div><div style="width:22%;background:var(--amber)"></div><div style="width:14%;background:var(--red)"></div></div>
+   <div style="font-size:12.5px;display:flex;gap:14px"><span>🟩 eV bestätigt 64 %</span><span>🟨 teilweise 22 %</span><span>🟥 aufgehoben 14 %</span></div>
+   <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Muster</div>Teilaufhebungen betreffen fast immer <b>Meinungsäußerungen oder teilweise wahre Tatsachen</b>. Genau diese haben wir nicht beantragt. Bei unzureichender Anhörung wurde die eV in allen vergleichbaren Fällen bestätigt.</div></div>
+  <div class="card"><h3>🔁 Was die Gegenseite vermutlich zitieren wird</h3><div style="font-size:13px;line-height:1.6">Die Kanzlei der Antragsgegnerin hat in 5 von 7 früheren Äußerungsverfahren die <b>OLG-Köln-Linie zu Insider-Zitaten</b> angeführt (illustrativ).<br><br><b>Vorbereitete Antwort:</b> Das Zitat ist nicht Gegenstand der eV. Ein Satz zur Einordnung ist im Entwurf vorgesehen.</div></div>
+ </div>
+ <h3 style="font-size:15px;margin:6px 0 10px">Relevanteste Entscheidungen</h3>
+ ${CASESL.map(c=>`<div class="case"><div class="rel">${c.rel} %<small>Relevanz</small></div><div><div style="display:flex;gap:8px;align-items:center"><b>${c.c}</b><span class="pill ${c.out==='pro'?'p-green':'p-red'}">${c.out==='pro'?'für uns':'gegen uns'}</span></div><div style="font-size:13px;margin:5px 0;line-height:1.55">${c.h}</div><div style="font-size:12.5px;color:#4b5565">→ ${c.use}</div></div></div>`).join('')}`;
+
+V.evidence=()=>{const all={...EX,...(S.answered?NEWEX:{})};return `<div class="card"><h3>Anlagen <span style="font-weight:400;color:var(--muted);font-size:12.5px">· OCR, indexiert, jede Seite zitierbar · automatisch nummeriert</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: Dateien hierher ziehen oder E-Mails an albers@akte.caseflow.de weiterleiten')">+ Dateien</button></h3>
+ <table><tr><th>Nr.</th><th>Dokument</th><th>Datum</th><th>Seiten</th><th>Quelle</th></tr>
+ ${Object.entries(all).map(([k,e])=>`<tr class="row ${NEWEX[k]?'new':''}" onclick="openEx('${k}')"><td><b>${lab(k)}</b></td><td>${e.t}</td><td>${e.d}</td><td>${e.p}</td><td style="color:var(--muted);font-size:12px">${e.src}</td></tr>`).join('')}</table></div>`};
+
+V.questions=()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Aus offenen Punkten der Analyse erzeugt</div>Statt einer langen E-Mail erhält die Mandantin 3 präzise Fragen in ihrer App, jeweils mit verständlicher Begründung. Antworten und Uploads fließen direkt in Akte und Schriftsatz.</div>
+ ${Q.map((q,i)=>`<div class="q"><div style="display:flex;gap:8px;align-items:center"><b>F${i+1}.</b> <span>${q.q}</span><div class="spacer"></div>${S.answered?'<span class="pill p-green">Beantwortet</span>':'<span class="pill p-blue">Gesendet 28.12. · offen</span>'}</div>
+  <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">Warum: ${q.why}</div>
+  ${S.answered?`<div class="ans"><b>Dr. Albers:</b> ${q.ans}</div><div class="files">${q.files.map(f=>`<span class="file">📄 ${f}</span>`).join('')}</div>`:''}</div>`).join('')}
+ ${S.answered?'':'<div style="display:flex;gap:10px;align-items:center"><button class="btn sec" onclick="toast(\'Erinnerung an Dr. Albers gesendet\')">Erinnerung senden</button><span style="color:var(--muted);font-size:12.5px">Tipp: Oben rechts zur <b>Mandanten-Ansicht</b> wechseln und als Dr. Albers antworten.</span></div>'}`;
+
+V.draft=()=>{
+ const s3=S.answered?`<p class="fresh">Soweit die Antragsgegnerin eine Strafanzeige eines Investors behauptet (Widerspruch S. 13), ist dies unzutreffend. Der einzige in Betracht kommende Investor, die Brightwater Capital GmbH, hat ausdrücklich bestätigt, keine Strafanzeige erstattet zu haben ${cite('ASt8')}.</p>`:`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 1)</b>: Absatz zur behaupteten Strafanzeige wird automatisch formuliert.</div>`;
+ const s4=S.answered?`<p class="fresh">Die Antragstellerin hat die E-Mail erst am 04.12.2026 um 07:52 Uhr öffnen können, als der Artikel bereits über eine Stunde online war ${cite('ASt9')}.</p>`:`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 2)</b>: Zeitpunkt der tatsächlichen Kenntnisnahme der Anfrage.</div>`;
+ const s6=S.decided?`<p class="fresh">Zugleich wird wegen des kerngleichen Verstoßes vom 27.12.2026 (Facebook-Teaser) mit gesondertem Schriftsatz die Verhängung eines Ordnungsmittels gemäß § 890 ZPO beantragt.</p>`:`<div class="lawyer">◆ <b>Ihre Entscheidung:</b> Parallel Ordnungsmittelantrag (§ 890 ZPO) wegen des Facebook-Teasers vom 27.12. stellen? <button class="btn grn sm" style="margin-left:8px" onclick="decide()">Ja, aufnehmen</button></div>`;
+ return `
+ <div class="reviewbar"><span class="pill ${S.answered?'p-green':'p-amber'}">${S.answered?'Bereit zur anwaltlichen Prüfung':'Entwurf · 80 % · 2 Lücken'}</span><span style="font-size:12.5px;color:var(--muted)">Jede Tatsachenangabe ist mit einer Fundstelle verknüpft. 📎 anklicken zum Prüfen.</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: als Word exportiert, inkl. Anlagenverzeichnis')">Export .docx</button><button class="btn pri" ${S.answered&&S.decided?'':'disabled'} onclick="toast('Demo: qualifiziert signiert und per beA an LG Hamburg versendet ✓')">Signieren &amp; per beA senden</button></div>
+ <div class="doc">
+  <h2>Schriftsatz</h2><div class="sub">In dem einstweiligen Verfügungsverfahren Dr. Katrin Albers ./. Rheinblick Medien GmbH · Az. 324 O 512/26 · Landgericht Hamburg</div>
+  <p>nehmen wir namens der Antragstellerin zum Widerspruch vom 28.12.2026 Stellung und beantragen, die einstweilige Verfügung vom 18.12.2026 zu bestätigen.</p>
+  <h4>I. Zur Dringlichkeit</h4>
+  <p>Die Antragstellerin erlangte am 04.12.2026 Kenntnis von der Veröffentlichung ${cite('ASt3','Rn. 2')}. Der Verfügungsantrag wurde am 10.12.2026 und damit binnen sechs Tagen gestellt.</p>${extra('I')}
+  <h4>II. Zu den unwahren Tatsachenbehauptungen (Äußerungen 1 und 2)</h4>
+  <p>Die Behauptung, die Antragstellerin habe den Investoren Verluste von 12 Mio. EUR verschwiegen, ist unwahr. Ausweislich des Datenraum-Protokolls stand die Gewinn- und Verlustrechnung einschließlich des Jahresverlusts sämtlichen Investoren seit dem 02.02.2026 zur Verfügung und wurde von allen neun Investoren abgerufen ${cite('ASt4','S. 6–9')}. Damit entfällt auch die Grundlage des in der Überschrift erhobenen Täuschungsvorwurfs.</p>${extra('II')}
+  <h4>III. Zur angeblichen Prüfung durch die Staatsanwaltschaft (Äußerung 3)</h4>
+  <p>Ein Ermittlungsverfahren gegen die Antragstellerin existiert nicht ${cite('ASt6')}.</p>${s3}
+  <h4>IV. Zur Verdachtsäußerung (Äußerung 6)</h4>
+  <p>Die Voraussetzungen einer zulässigen Verdachtsberichterstattung liegen nicht vor. Die Antragstellerin besitzt keine Immobilie auf Mallorca ${cite('ASt3','Rn. 9')}.</p>${s4}${extra('IV')}
+  <h4>V. Zur nachträglichen Änderung des Artikels</h4>${extra('V')||'<div class="gap" style="background:#f4f6fa;border-color:#c8d2e0;color:#5b6575">Noch leer. Vorschlag aus 🎯 Schwachstellen („Stille Änderung“) übernehmen.</div>'}
+  <h4>VI. Weiteres Vorgehen</h4>${s6}
+  <p style="margin-top:28px">Dr. Jonas Brenner<br>Rechtsanwalt</p>
+ </div>`};
+
+/* ================= MANDANTEN-ANSICHT ================= */
+function renderClient(){
+ const done=S.answered;
+ $('#clientApp').innerHTML=`
+ <div class="chead"><div class="logo" style="color:var(--text)"><span class="dot"></span>Caseflow</div><div class="spacer"></div><div class="toggle"><button data-role="lawyer">Kanzlei-Ansicht</button><button class="on" data-role="client">Mandanten-Ansicht</button></div></div>
+ <div class="card"><div style="font-size:12px;color:var(--muted)">Guten Tag, Frau Dr. Albers 👋</div><h2 style="font-size:20px;margin:4px 0">Ihr Verfahren gegen rheinblick.de</h2>
+  <div style="color:var(--muted);font-size:13px">Einstweilige Verfügung · Landgericht Hamburg</div>
+  <div class="steps"><div class="d"></div><div class="d"></div><div class="d"></div><div class="d"></div><div></div><div></div></div>
+  <div style="font-size:13.5px;line-height:1.6"><b>Wo wir stehen:</b> Das Gericht hat rheinblick die 4 wichtigsten Aussagen verboten, und der Artikel ist offline. rheinblick wehrt sich dagegen (Widerspruch). Am <b>21. Januar</b> gibt es eine Verhandlung in Hamburg. Ihre persönliche Anwesenheit ist nicht erforderlich. Wir schätzen unsere Position als <b>gut</b> ein.</div></div>
+ <div class="card" style="display:flex;gap:12px;align-items:center"><div class="avatar">JB</div><div><b>Dr. Jonas Brenner</b> benötigt ${done?'aktuell nichts ✓':'<b>3 Antworten</b> bis 05. Januar'}<div style="font-size:12.5px;color:var(--muted)">Ihre Antworten fließen direkt in unseren Schriftsatz. Keine langen E-Mails nötig.</div></div></div>
+ ${Q.map((q,i)=>`<div class="q"><b>${i+1}. ${q.q}</b><div class="why">💡 ${q.why}</div>
+  ${done?`<div class="ans">${q.ans}</div>`:`<textarea id="a${i}" placeholder="Ihre Antwort …"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" onclick="attach(${i})">📎 Datei / Foto anhängen</button><button class="btn sec sm" onclick="fill(${i})">✨ Demo: Antwort ausfüllen</button></div>`}
+  <div class="files" id="f${i}">${done?q.files.map(f=>`<span class="file">📄 ${f}</span>`).join(''):''}</div></div>`).join('')}
+ ${done?'<div class="card" style="text-align:center;color:var(--green);font-weight:600">✓ An Dr. Brenner gesendet · vielen Dank!</div>':'<button class="btn pri" style="width:100%;padding:13px" onclick="submitClient()">Antworten an meinen Anwalt senden</button>'}
+ <div class="card" style="margin-top:16px"><h3>📡 Was über Sie im Netz passiert</h3><div class="feed">
+  <div><span class="t">21.12.</span>✅ Artikel bei rheinblick.de entfernt</div>
+  <div><span class="t">27.12.</span>⚠️ Neuer Facebook-Beitrag von rheinblick: wir kümmern uns darum</div>
+  <div><span class="t">laufend</span>9 Weiterverbreitungen erkannt, Maßnahmen eingeleitet</div></div></div>`;
+ bindToggle();
+}
+function attach(i){const f=$('#f'+i);Q[i].files.forEach(x=>f.insertAdjacentHTML('beforeend',`<span class="file">📄 ${x}</span>`))}
+function fill(i){$('#a'+i).value=Q[i].ans;if(!$('#f'+i).children.length)attach(i)}
+function submitClient(){S.answered=true;toast('An Dr. Brenner gesendet ✓ · Akte und Schriftsatz aktualisiert');
+ setTimeout(()=>{setRole('lawyer');go('draft');addMsg('a',`✅ Dr. Albers hat alle 3 Fragen beantwortet und 3 Dokumente hochgeladen, angelegt als <b>ASt 8–10</b>. Das Risiko „Strafanzeige“ ist ausgeräumt, und die Abschnitte III und IV sind ergänzt (grün markiert). Offen ist nur noch Ihre Entscheidung zum Ordnungsmittelantrag (Abschnitt VI).`)},900)}
+
+/* ================= INTERAKTION ================= */
+function decide(){S.decided=true;toast('Ordnungsmittelantrag aufgenommen ✓');render()}
+function selSt(n){S.selSt=S.selSt===n?null:n;render()}
+function openCockpit(){S.case=null;S.view='cockpit';render()}
+function openCase(c){S.case=c;S.view=c==='albers'?'overview':'other';render();initChat()}
+function go(v){S.view=v;render();$('#main').scrollTop=0}
+function render(){
+ side();
+ const T={cockpit:'Kanzlei-Cockpit',other:S.case&&OTHER[S.case]?OTHER[S.case].t:'',overview:'Übersicht',stmt:'Äußerungsanalyse',weak:'Schwachstellen & Belastungstest',map:'Argumentationskarte',monitor:'Verbreitungs-Monitor',timeline:'Zeitstrahl',cases:'Rechtsprechung',evidence:'Anlagen',questions:'Fragen an Mandantin',draft:'Schriftsatz-Entwurf'};
+ $('#vt').textContent=T[S.view];
+ $('#vaz').textContent=S.case==='albers'?'Albers ./. Rheinblick Medien GmbH · LG Hamburg · 324 O 512/26':S.case?OTHER[S.case].sub:'Brenner & Kollegen · Medienrecht';
+ $('#roleToggle').style.visibility=S.case==='albers'?'visible':'hidden';
+ const chatOn=S.case==='albers';$('#chat').classList.toggle('hidden',!chatOn);$('#app').classList.toggle('nochat',!chatOn);
+ $('#view').innerHTML=V[S.view]();renderSugg();
+}
+function setRole(r){S.role=r;$('#app').classList.toggle('hidden',r==='client');$('#clientApp').classList.toggle('hidden',r!=='client');if(r==='client')renderClient();else render();document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===r))}
+function bindToggle(){document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role))}
+
+/* ================= DOKUMENT-VIEWER ================= */
+const PAGES={
+ ART:`<p style="font-family:Inter;font-size:12px;color:#888">rheinblick.de · 04.12.2026, 06:30 Uhr · Erstfassung</p><h3 style="font-size:20px;margin-bottom:10px"><mark>Wie die Voltaro-Chefin ihre Investoren täuschte</mark></h3><p><b>Das Kölner Batterie-Start-up Voltaro galt als Hoffnungsträger. Recherchen von rheinblick zeichnen ein anderes Bild.</b></p><p>… Ein Insider, der anonym bleiben möchte, beschreibt Albers als „skrupellose Blenderin“ …</p><p><mark>Eine Anfrage von rheinblick ließ das Unternehmen unbeantwortet.</mark></p>`,
+ ASt1:`<p style="font-family:Inter;font-size:12px;color:#888">Monitoring-Snapshot · 04.12.2026, 06:41:12 UTC+1 · SHA-256: 9f3a…c21e</p><h3 style="font-size:20px"><mark>Wie die Voltaro-Chefin ihre Investoren täuschte</mark></h3><p style="font-family:Inter;font-size:12px;color:#888;margin-top:14px">Überschrift ohne Fragezeichen · Seite 1 von 3 · Anlage ASt 1</p>`,
+ ASt2:`<p style="font-family:Inter;font-size:12px;color:#888">Automatischer Versionsvergleich · v1 04.12. 06:30 → v2 05.12. 16:03</p><p><b>Überschrift:</b><br>Wie die Voltaro-Chefin ihre Investoren täuschte<ins><b>?</b></ins></p><p><b>Fließtext:</b> unverändert (0 Änderungen)</p><p><b>Änderungshinweis im Artikel:</b> keiner</p><p style="font-family:Inter;font-size:12px;color:#888">Anlage ASt 2</p>`,
+ AG2:`<p style="font-family:Inter;font-size:13px;color:#555">Von: J. Morawe &lt;morawe@rheinblick.de&gt;<br>An: info@voltaro.de<br><mark>Datum: Do., 03.12.2026, 22:14</mark><br>Betreff: Presseanfrage</p><p>Sehr geehrte Frau Dr. Albers,</p><p>wir planen eine Berichterstattung zu Ihrer Series-B-Runde sowie zu Vorwürfen der privaten Nutzung von Firmengeldern. <mark>Wir bitten um Stellungnahme bis morgen früh.</mark></p><p>Mit freundlichen Grüßen<br>Jens Morawe</p><p style="font-family:Inter;font-size:12px;color:#888">Vorgelegt von der Antragsgegnerin als Anlage AG 2</p>`,
+ ASt4:`<p style="font-family:Inter;font-size:12px;color:#888">Datenraum „Voltaro Series B“ · Zugriffsprotokoll</p><p><b>Dokument 3.2 „GuV 2025 (testiert)“</b>, hochgeladen 02.02.2026, enthält <mark>Jahresfehlbetrag: –12,3 Mio. EUR</mark></p><p>Zugriffe: Brightwater Capital (04.02.), Nordwind Ventures (04.02.), Elbe Growth (05.02.) … <mark>9 von 9 Investoren</mark></p><p style="font-family:Inter;font-size:12px;color:#888">Seite 7 von 18 · Anlage ASt 4</p>`,
+ WS:`<p><b>Widerspruch</b> · Kanzlei Fehrmann Rechtsanwälte für Rheinblick Medien GmbH</p><p>S. 7: „Der Antragstellerin wurde <mark>ausreichend Gelegenheit zur Stellungnahme</mark> gegeben.“</p><p>S. 9: „Die Berichterstattung stützt sich auf <mark>mehrere, voneinander unabhängige Quellen</mark>.“</p><p>S. 11: „Die Überschrift ist <mark>als Frage formuliert</mark> (Anlage AG 4).“</p><p>S. 13: „Nach Kenntnis der Antragsgegnerin <mark>liegt eine Strafanzeige eines Investors vor</mark>.“</p><p style="font-family:Inter;font-size:12px;color:#888">Auszug · 22 Seiten</p>`,
+};
+function openEx(k,p){const e=EX[k]||NEWEX[k];$('#mt').textContent=(k==='WS'||k==='ART'?'':'Anlage ')+lab(k)+' – '+e.t;$('#ms').textContent=(p?p+' · ':'')+e.p+' S. · '+e.src;
+ $('#mb').innerHTML=PAGES[k]||`<p style="font-family:Inter;color:#888;text-align:center;padding:60px 0">📄 Seitenvorschau von <b>${e.t}</b><br><br>(Demo: Im echten Produkt öffnet sich hier das Dokument mit markierter Fundstelle)</p>`;$('#modal').classList.add('show')}
+function closeM(){$('#modal').classList.remove('show')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+
+/* ================= CHAT ================= */
+const A=[
+ {q:'Wo ist der Widerspruch am schwächsten?',k:['schwach','lücke','widerspruch am','angreif'],a:()=>`Die 3 stärksten Punkte:<ul><li><b>Stille Änderung:</b> Die Frageform der Überschrift (S. 11) gab es in der Erstfassung nicht ${cite('ASt1')}. Das „?“ kam am 05.12. hinzu ${cite('ASt2')}, und AG 4 zeigt nur die spätere Fassung.</li><li><b>Eigene Anlage widerlegt sie:</b> Laut AG 2 lagen 8 Nachtstunden zwischen Anfrage und Veröffentlichung ${cite('AG2')}.</li><li><b>„Mehrere Quellen“</b> (S. 9) vs. „ein Insider“ im Artikel und in AG 5 ${cite('AG5','Rn. 3')}.</li></ul><button class="btn sec sm" onclick="go('weak')">Alle 5 ansehen →</button>`},
+ {q:'War die Anhörung ausreichend?',k:['anhörung','stellungnahme','anfrage'],a:()=>`Nein, voraussichtlich nicht:<ul><li>Anfrage Do., 03.12., <b>22:14 Uhr</b> an info@, Frist „bis morgen früh“ ${cite('AG2')}</li><li>Veröffentlichung Fr., <b>06:30 Uhr</b>, also 8 Stunden über Nacht</li>${S.answered?`<li>Mandantin hat die Mail erst um 07:52 Uhr geöffnet ${cite('ASt9')}</li>`:''}<li>Bei schwerwiegenden Vorwürfen (private Nutzung von Firmengeldern) verlangt die Rechtsprechung eine angemessene Frist.</li></ul>`},
+ {q:'Fasse den Widerspruch zusammen',k:['zusammen','überblick'],a:()=>`22 Seiten in 5 Punkten:<ul><li>Dringlichkeit fehle, Kenntnis schon im November ${cite('WS','S. 3')}</li><li>Ausreichende Anhörung ${cite('WS','S. 7')}</li><li>Mehrere Quellen ${cite('WS','S. 9')}</li><li>Überschrift sei eine Frage ${cite('WS','S. 11')}</li><li>Strafanzeige eines Investors liege vor ${cite('WS','S. 13')}</li></ul>Außerdem: berechtigte Interessen nach § 193 StGB (S. 15).`},
+ {q:'Welche Fristen laufen?',k:['frist','termin','wann'],a:()=>`<ul><li><b>05.01.</b> intern: Antworten der Mandantin</li><li><b>11.01.</b> intern: Endabnahme des Entwurfs (Vorschlag)</li><li><b>14.01.2027</b> Stellungnahme an LG Hamburg</li><li><b>21.01.2027</b> Mündliche Verhandlung</li></ul>Vollziehungsfrist (§ 929 II ZPO): ✓ gewahrt am 21.12. Alles ist im Kanzleikalender eingetragen.`},
+ {q:'Entwirf ein Update an Frau Albers',k:['update','mail','mandantin informieren'],a:()=>`<i>Liebe Frau Dr. Albers,<br>rheinblick hat gegen die einstweilige Verfügung Widerspruch eingelegt. Das ist üblich und ändert vorerst nichts: Die Aussagen bleiben verboten. Wir sehen uns gut aufgestellt, insbesondere weil rheinblick die Überschrift nachträglich verändert hat. ${S.answered?'Vielen Dank für Ihre Antworten, diese sind bereits eingearbeitet.':'Bitte beantworten Sie bis 5. Januar die 3 Fragen in Ihrer App.'}<br>Herzliche Grüße, Jonas Brenner</i><br><br><button class="btn sec sm" onclick="toast('Demo: an Mandanten-App gesendet')">Über Mandanten-App senden</button>`},
+];
+function initChat(){if(S.chatInit||S.case!=='albers')return;S.chatInit=true;addMsg('a',`Guten Morgen, Dr. Brenner. Der <b>Widerspruch</b> von Rheinblick ist am 28.12. per beA eingegangen (22 Seiten + AG 1–5). Ich habe ihn gegen die gesamte Akte und das Monitoring-Archiv geprüft: <b>5 Schwachstellen</b>, darunter eine stille Änderung der Überschrift. <b>1 Risiko</b> (behauptete Strafanzeige) braucht eine Rückfrage bei der Mandantin. Stellungnahme bis <b>14.01.</b>`)}
+function renderSugg(){$('#sugg').innerHTML=A.map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}
+function addMsg(r,h){const m=document.createElement('div');m.className='m '+r;m.innerHTML=h;$('#msgs').appendChild(m);$('#msgs').scrollTop=1e6;return m}
+function ask(i,txt){addMsg('u',txt||A[i].q);const t=addMsg('a','<div class="typing"><span></span><span></span><span></span></div>');setTimeout(()=>{t.innerHTML=i>=0?A[i].a():`In dieser Demo beantworte ich die vorgeschlagenen Fragen. Im echten Produkt durchsuche ich die gesamte Akte und antworte mit Fundstellen.`;$('#msgs').scrollTop=1e6},900)}
+function sendFree(){const v=$('#ci').value.trim();if(!v)return;$('#ci').value='';const l=v.toLowerCase();ask(A.findIndex(a=>a.k.some(k=>l.includes(k))),v)}
+$('#cs').onclick=sendFree;$('#ci').onkeydown=e=>{if(e.key==='Enter')sendFree()};
+
+bindToggle();render();
+</script>
+</body>
+</html>

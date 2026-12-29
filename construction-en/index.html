@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caseflow (working name) — Litigation Workspace Mock</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0f1b2d;--navy2:#16263d;--line:#e4e8ee;--bg:#f5f7fa;--text:#1b2430;--muted:#6b7686;
+  --blue:#2f6fed;--blue-l:#e8f0fe;--green:#1f9d61;--green-l:#e3f6ec;--amber:#c98a06;--amber-l:#fff4d6;
+  --red:#d64545;--red-l:#fde8e8;--purple:#7a4fd6;--purple-l:#efe8fd;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);font-size:14px;height:100vh;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:230px 1fr 360px;height:100vh}
+.app.client{grid-template-columns:1fr}
+/* sidebar */
+.side{background:var(--navy);color:#c9d3e0;display:flex;flex-direction:column;padding:18px 14px}
+.logo{color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.logo span.dot{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#2f6fed,#7a4fd6);display:inline-block}
+.wn{font-size:10px;color:#7d8aa0;margin-bottom:22px;margin-left:30px}
+.side h6{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#6f7d93;margin:14px 6px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;color:#c9d3e0;cursor:pointer;font-size:13.5px;margin-bottom:2px}
+.nav:hover{background:var(--navy2)}
+.nav.active{background:#22385a;color:#fff}
+.nav .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10.5px;border-radius:9px;padding:1px 7px;font-weight:600}
+.nav .badge.b{background:var(--blue)}
+.case-mini{background:var(--navy2);border-radius:8px;padding:10px;font-size:12px;line-height:1.5}
+.case-mini b{color:#fff;font-weight:600}
+.side .foot{margin-top:auto;font-size:12px;color:#8592a8;border-top:1px solid #22324b;padding-top:12px}
+/* main */
+.main{overflow-y:auto;padding:22px 28px 60px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.topbar h1{font-size:19px;font-weight:700}
+.topbar .az{color:var(--muted);font-size:13px}
+.spacer{flex:1}
+.toggle{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px}
+.toggle button{border:0;background:none;padding:6px 12px;border-radius:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+.toggle button.on{background:var(--navy);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.4fr 1fr}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:700;margin-top:4px}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.deadline{background:var(--red-l);border:1px solid #f5c2c2;color:#8f2323;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.deadline b{font-weight:700}
+.pipe{display:flex;gap:0;margin:6px 0 4px}
+.pipe div{flex:1;text-align:center;font-size:11.5px;padding:8px 4px;background:#eef1f5;color:var(--muted);position:relative;clip-path:polygon(0 0,92% 0,100% 50%,92% 100%,0 100%,8% 50%)}
+.pipe div.done{background:#d7e5fb;color:#1d4fb8}
+.pipe div.cur{background:var(--blue);color:#fff;font-weight:600}
+.ai{background:linear-gradient(135deg,#f3f0ff,#eef4ff);border:1px solid #dcd3fb;border-radius:10px;padding:14px 16px;line-height:1.55}
+.ai .lbl{font-size:11px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.feed div{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #f0f2f5;font-size:13px}
+.feed div:last-child{border:0}
+.feed .t{color:var(--muted);font-size:12px;width:78px;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.p-green{background:var(--green-l);color:var(--green)}.p-amber{background:var(--amber-l);color:var(--amber)}
+.p-blue{background:var(--blue-l);color:var(--blue)}.p-purple{background:var(--purple-l);color:var(--purple)}.p-red{background:var(--red-l);color:var(--red)}
+.cite{display:inline-flex;align-items:center;gap:3px;background:#eef3fb;color:#2552b5;border:1px solid #d3e0f6;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:5px;cursor:pointer;font-family:Inter,sans-serif;white-space:nowrap}
+.cite:hover{background:#dce8fb}
+/* points */
+.point{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#fff;overflow:hidden}
+.point .hd{display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer}
+.point .hd:hover{background:#fafbfc}
+.point .num{width:24px;height:24px;border-radius:50%;background:#eef1f5;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.point .ttl{font-weight:600;font-size:13.5px}
+.point .bd{display:none;padding:0 16px 16px 50px}
+.point.open .bd{display:block}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border-radius:8px;padding:12px;font-size:13px;line-height:1.55}
+.box.them{background:#fbf3f3;border:1px solid #f1dcdc}
+.box.us{background:#f2f9f5;border:1px solid #d6eee0}
+.box h5{font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;color:var(--muted)}
+.box ul{margin-left:16px}.box li{margin:4px 0}
+.quote{font-family:'Source Serif 4',serif;font-style:italic}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filters span{cursor:default}
+/* evidence */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid #f0f2f5;vertical-align:top}
+tr.row:hover{background:#fafbfc;cursor:pointer}
+tr.new td{background:#f2fbf6}
+.tag{font-size:11px;background:#f0f2f5;color:#4b5565;border-radius:4px;padding:1px 6px;margin-right:4px;display:inline-block;margin-bottom:2px}
+/* timeline */
+.tl{position:relative;margin-left:10px;padding-left:24px;border-left:2px solid #dfe5ee}
+.tl .e{position:relative;margin-bottom:18px}
+.tl .e:before{content:'';position:absolute;left:-31px;top:4px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--blue)}
+.tl .e.key:before{background:var(--blue)}
+.tl .e.warn:before{border-color:var(--red);background:var(--red)}
+.tl .d{font-size:12px;color:var(--muted);font-weight:600}
+.tl .x{font-size:13.5px;margin:2px 0 4px}
+/* questions */
+.q{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.q .why{font-size:12px;color:var(--muted);margin:4px 0 10px}
+.q textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit;font-size:13px;min-height:62px;resize:vertical}
+.q .ans{background:var(--green-l);border-radius:8px;padding:10px;font-size:13px;margin-top:6px}
+.btn{border:0;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn.pri{background:var(--blue);color:#fff}.btn.pri:hover{background:#255ed1}
+.btn.sec{background:#fff;border:1px solid var(--line);color:var(--text)}
+.btn.grn{background:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.files{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.file{font-size:12px;background:#f0f4fa;border:1px solid #dbe3ee;border-radius:6px;padding:4px 8px}
+/* draft */
+.doc{background:#fff;border:1px solid var(--line);border-radius:6px;padding:40px 54px;font-family:'Source Serif 4',serif;font-size:15px;line-height:1.7;max-width:820px;box-shadow:0 2px 10px rgba(15,27,45,.05)}
+.doc h2{font-family:'Source Serif 4',serif;text-align:center;font-size:18px;margin-bottom:4px}
+.doc .sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:24px;font-family:Inter}
+.doc h4{font-size:15px;margin:22px 0 8px;font-weight:600}
+.doc p{margin-bottom:10px}
+.doc .gap{background:var(--amber-l);border:1px dashed var(--amber);border-radius:6px;padding:10px;font-family:Inter;font-size:13px;color:#7a5600}
+.doc .fresh{background:#e9f8ef;border-left:3px solid var(--green);padding:6px 10px;border-radius:4px;animation:flash 2s}
+@keyframes flash{0%{background:#b8ecd0}100%{background:#e9f8ef}}
+.doc .lawyer{background:var(--purple-l);border:1px dashed var(--purple);border-radius:6px;padding:10px;font-family:Inter;font-size:13px;color:#4f2fa0}
+.reviewbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;max-width:820px}
+/* chat */
+.chat{background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;height:100vh}
+.chat .hd{padding:16px 18px;border-bottom:1px solid var(--line)}
+.chat .hd b{font-size:14px}
+.chat .hd div{font-size:12px;color:var(--muted);margin-top:2px}
+.msgs{flex:1;overflow-y:auto;padding:16px}
+.m{margin-bottom:12px;font-size:13px;line-height:1.55}
+.m.u{background:var(--navy);color:#fff;padding:9px 12px;border-radius:12px 12px 2px 12px;margin-left:40px}
+.m.a{background:#f4f6fa;padding:10px 12px;border-radius:12px 12px 12px 2px;margin-right:12px}
+.m.a ul{margin:6px 0 0 16px}.m.a li{margin:3px 0}
+.sugg{padding:0 16px 8px;display:flex;flex-wrap:wrap;gap:6px}
+.sugg button{border:1px solid #d3dcf0;background:#f5f8ff;color:#2552b5;border-radius:14px;padding:5px 10px;font-size:12px}
+.sugg button:hover{background:#e5edff}
+.inp{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.inp input{flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-family:inherit;font-size:13px}
+.typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9aa6b8;margin-right:3px;animation:b 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,27,45,.55);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}
+.sheet{background:#fff;width:720px;max-height:86vh;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.sheet .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.sheet .pg{padding:30px 44px;overflow-y:auto;font-family:'Source Serif 4',serif;font-size:14.5px;line-height:1.7;background:#fcfcfb}
+.sheet .pg p{margin-bottom:10px}
+mark{background:#fff0a8;padding:1px 2px;border-radius:2px}
+.x{margin-left:auto;border:0;background:none;font-size:20px;color:var(--muted)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;transition:.3s;z-index:60;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+/* client */
+.cwrap{max-width:760px;margin:0 auto;padding:28px 20px 60px;overflow-y:auto;height:100vh}
+.chead{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.steps{display:flex;gap:8px;margin:14px 0}
+.steps div{flex:1;height:6px;border-radius:3px;background:#e4e8ee}
+.steps div.d{background:var(--blue)}
+.lawyerbox{display:flex;gap:12px;align-items:center}
+.avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#7a4fd6,#2f6fed);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.hidden{display:none!important}
+.ws-p{background:#fff8e1;border-left:3px solid #e0a800;padding:6px 10px;border-radius:4px;animation:flash2 2s}
+@keyframes flash2{0%{background:#ffe9a3}100%{background:#fff8e1}}
+.sev{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:.04em}
+.sev.high{background:var(--red-l);color:var(--red)}.sev.med{background:var(--amber-l);color:var(--amber)}
+.wsc{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff}
+.wsc .tp{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.wsc h4{font-size:14px;margin:4px 0 6px}
+.wsc p{font-size:13px;line-height:1.55;color:#3a4452}
+.mapnode{cursor:pointer}.mapnode:hover rect{filter:brightness(.96)}
+.banner{background:#fff4d6;border:1px solid #f0d58a;color:#7a5600;border-radius:8px;padding:10px 14px;font-size:12.5px;margin-bottom:14px}
+.case{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:#fff;display:grid;grid-template-columns:64px 1fr;gap:14px}
+.rel{font-size:20px;font-weight:700;text-align:center}.rel small{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.bar{height:10px;border-radius:5px;display:flex;overflow:hidden;margin:8px 0}
+.bar div{height:100%}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- SIDEBAR -->
+  <aside class="side" id="side">
+    <div class="logo"><span class="dot"></span>Caseflow</div>
+    <div class="wn">working name · mock</div>
+    <div class="case-mini"><b>Weber ./. Hausbau Südbayern GmbH</b><br>LG München II · Az. 9 O 2214/26<br>Construction defect · €86,400</div>
+    <h6>Case</h6>
+    <div class="nav active" data-v="overview">📋 Overview</div>
+    <div class="nav" data-v="defence">⚖️ Defence analysis <span class="badge" id="nbDef">3</span></div>
+    <div class="nav" data-v="weak">🎯 Weak spots <span class="badge" id="nbW">6</span></div>
+    <div class="nav" data-v="map">🧠 Argument map</div>
+    <div class="nav" data-v="cases">📚 Similar cases</div>
+    <div class="nav" data-v="evidence">📎 Evidence <span class="badge b" id="nbEv">16</span></div>
+    <div class="nav" data-v="timeline">🕑 Timeline</div>
+    <div class="nav" data-v="questions">💬 Client questions <span class="badge" id="nbQ">3</span></div>
+    <div class="nav" data-v="draft">✍️ Draft reply (Replik)</div>
+    <div class="foot">RAin Dr. Sarah Lehmann<br>Kanzlei Lehmann Baurecht, München<br><span style="color:#5fd39a">● beA connected</span></div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <div class="topbar">
+      <div><h1 id="vt">Overview</h1><div class="az">Weber ./. Hausbau Südbayern GmbH · Az. 9 O 2214/26</div></div>
+      <div class="spacer"></div>
+      <div class="toggle"><button class="on" data-role="lawyer">Lawyer view</button><button data-role="client">Client view</button></div>
+    </div>
+    <div id="view"></div>
+  </main>
+
+  <!-- CHAT -->
+  <aside class="chat" id="chat">
+    <div class="hd"><b>✨ Case assistant</b><div>Answers only from this case file · every claim cited</div></div>
+    <div class="msgs" id="msgs">
+      <div class="m a">Hi Sarah. The defendant's <b>Klageerwiderung</b> arrived via beA on 18 Dec (38 pages + Anlagen B1–B6). I've read it against all 212 pages of our file. <b>7 contested points</b>: 4 are covered by our evidence, 2 need input from the Webers, 1 needs your call. Replik is due <b>19 Jan</b>.</div>
+    </div>
+    <div class="sugg" id="sugg"></div>
+    <div class="inp"><input id="ci" placeholder="Ask anything about this case…"><button class="btn pri" id="cs">↑</button></div>
+  </aside>
+</div>
+
+<!-- CLIENT APP -->
+<div class="cwrap hidden" id="clientApp"></div>
+
+<div class="modal" id="modal"><div class="sheet"><div class="hd"><b id="mt"></b><span id="ms" style="color:var(--muted);font-size:12px"></span><button class="x" onclick="closeM()">×</button></div><div class="pg" id="mb"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const S = { role:'lawyer', view:'overview', answered:false, reviewed:{} , openPt:null};
+
+const EX = {
+ K1:{t:'Bauvertrag (construction contract)',d:'14.03.2023',p:24,tags:['contract','DIN 18533','Bauleiter named'],src:'Client upload'},
+ K2:{t:'Abnahmeprotokoll (acceptance protocol)',d:'22.09.2024',p:3,tags:['acceptance','no reservation'],src:'Client upload'},
+ K3:{t:'Photos basement moisture (18)',d:'03.04.2025',p:18,tags:['photos','efflorescence','joint'],src:'Client app'},
+ K4:{t:'Defect notice email to builder',d:'07.04.2025',p:2,tags:['Mängelanzeige','read receipt'],src:'Forwarded email'},
+ K5:{t:'Email site manager M. Kaya',d:'28.04.2025',p:1,tags:['admission','Anschlussfuge'],src:'Forwarded email'},
+ K6:{t:'Reminder letter',d:'02.06.2025',p:2,tags:['reminder'],src:'Forwarded email'},
+ K7:{t:'Deadline letter (Fristsetzung)',d:'18.07.2025',p:2,tags:['deadline 15.08.2025'],src:'Kanzlei'},
+ K8:{t:'Expert report Dipl.-Ing. Hofmann',d:'14.11.2025',p:64,tags:['expert','moisture readings','cause: joint'],src:'Client upload'},
+ K9:{t:'Repair cost estimate (Hofmann)',d:'14.11.2025',p:11,tags:['€82,200','excavation method'],src:'Client upload'},
+ K10:{t:'Invoice expert fees',d:'20.11.2025',p:2,tags:['€4,200'],src:'Client upload'},
+ B2:{t:'[Defendant] Humidity log',d:'—',p:6,tags:['opposing','ventilation'],src:'beA 18.12.2026'},
+ B4:{t:'[Defendant] Counter-estimate injection method',d:'—',p:9,tags:['opposing','€31,000'],src:'beA 18.12.2026'},
+ KE:{t:'[Defendant] Klageerwiderung',d:'18.12.2026',p:38,tags:['opposing brief'],src:'beA 18.12.2026'},
+};
+const NEWEX = {
+ K11:{t:'Second quote Fa. Abdichtung Bayer',d:'09.01.2026',p:7,tags:['€79,500','confirms excavation needed'],src:'Client app · NEW'},
+ K12:{t:'Invoice flooring installation Fa. Raumwerk',d:'21.10.2024',p:1,tags:['professional install','after acceptance'],src:'Client app · NEW'},
+ K13:{t:'Photos basement dry state Oct 2024 (6)',d:'19.10.2024',p:6,tags:['photos','dry before'],src:'Client app · NEW'},
+};
+
+const PTS = [
+ {n:1,t:'Defect denied — moisture is condensation from poor ventilation',st:'covered',
+  them:'„Die Feuchtigkeit ist ausschließlich auf unzureichendes Lüftungsverhalten der Kläger zurückzuführen (Kondensat).“ — KE S. 6; relies on humidity log',themC:['B2'],
+  us:[['K8','S. 23–27','Moisture gradient increases toward the wall/floor joint — typical for water ingress, not surface condensation'],['K3','Fotos 4–9','Salt efflorescence along the joint line; condensation does not transport salts']],
+  ai:'Strong. B2 only covers 11 days in Feb 2026, a year after damage appeared. Point this out.'},
+ {n:2,t:'Defect notice not received / too vague',st:'covered',
+  them:'„Eine hinreichend konkrete Mängelanzeige ist der Beklagten nicht zugegangen.“ — KE S. 9',themC:[],
+  us:[['K4','S. 1–2','Email of 07.04.2025 describing location and symptoms, read receipt attached'],['K5','S. 1','Builder replies to that very email 3 weeks later — receipt is proven by their own reply']],
+  ai:'Very strong. Their own reply (K5) quotes our notice.'},
+ {n:3,t:'Site manager Kaya had no authority — no admission',st:'covered',
+  them:'„Herr Kaya war nicht bevollmächtigt, Erklärungen zur Mangelursache abzugeben.“ — KE S. 14',themC:[],
+  us:[['K1','S. 3, § 4.2','Contract names „Bauleiter: Herr M. Kaya“ as the builder\'s representative on site'],['K5','S. 1','„Ursache vermutlich Anschlussfuge, wir kümmern uns.“']],
+  ai:'Found in the contract: § 4.2 of K1 names Kaya as Bauleiter. Directly contradicts KE S. 14.'},
+ {n:4,t:'Deadline for repair was unreasonably short',st:'covered',
+  them:'„Die gesetzte Frist war unangemessen kurz.“ — KE S. 17',themC:[],
+  us:[['K7','S. 1','Deadline set 18.07. for 15.08.2025 = 4 weeks'],['K6','S. 1','Earlier reminder of 02.06. — total 4+ months after notice without any repair attempt']],
+  ai:'Covered. Builder never offered a repair date — even an unreasonable deadline would trigger a reasonable one.'},
+ {n:5,t:'Repair costs inflated — injection method for €31,000 suffices',st:'client',
+  them:'„Eine Injektionsabdichtung zu Kosten von ca. EUR 31.000 ist ausreichend.“ — KE S. 21',themC:['B4'],
+  us:[['K9','S. 4–9','€82,200 for excavation + external sealing'],['K8','S. 41','Expert: injection is not suitable for a missing joint band']],
+  ai:'Our weakest point: only one estimate. Ask the Webers whether they obtained other quotes.',
+  after:{st:'covered',us:[['K11','S. 1–7','Independent second quote €79,500, also rules out injection method']],ai:'Now covered: two independent estimates (K9, K11) within 4%.'}},
+ {n:6,t:'Clients\' own alterations (flooring, drywall) caused hidden moisture',st:'client',
+  them:'„Die Kläger haben in Eigenleistung Laminat und Trockenbau eingebracht, was die Feuchtigkeitsbildung begünstigt.“ — KE S. 24',themC:[],
+  us:[],
+  ai:'No evidence in the file yet. Need: who installed the flooring, when, and was the basement dry at that time?',
+  after:{st:'covered',us:[['K12','S. 1','Flooring installed professionally by Fa. Raumwerk, 21.10.2024'],['K13','Fotos 1–6','Basement dry in Oct 2024, damage first seen Apr 2025']],ai:'Now covered: professional installation, photos show dry state before.'}},
+ {n:7,t:'Private expert report is only party submission',st:'legal',
+  them:'„Das Privatgutachten ist lediglich qualifizierter Parteivortrag.“ — KE S. 28',themC:[],
+  us:[['K8','—','Correct in law — a private report is party submission']],
+  ai:'Suggest: request a court-appointed expert (Beweisantrag Sachverständigengutachten, § 403 ZPO). Your call.'},
+];
+
+const Q = [
+ {id:'q1',pt:6,q:'Who installed the laminate flooring and drywall in the basement, and when?',why:'The builder claims you did it yourselves and that this caused the moisture (their brief, p. 24).',ans:'Raumwerk GmbH installed it professionally in October 2024 — about a month after handover. We have the invoice. The basement was completely dry then.',files:['Rechnung_Raumwerk_2024.pdf','Keller_Okt2024_1-6.jpg']},
+ {id:'q2',pt:5,q:'Did you get any other repair quotes besides Mr. Hofmann\'s estimate?',why:'The builder says a cheaper method for €31,000 would be enough. A second quote would make our number much stronger.',ans:'Yes, in January 2026 from Abdichtung Bayer, €79,500. They also said injection would not work here.',files:['Angebot_Abdichtung_Bayer.pdf']},
+ {id:'q3',pt:1,q:'Do you heat and ventilate the basement regularly? Do you have any humidity readings?',why:'Optional — helps to rebut the builder\'s "condensation" argument.',ans:'Heated to 18°C all winter, window tilted daily, dehumidifier since May 2025. No readings unfortunately.',files:[]},
+];
+
+const $ = s=>document.querySelector(s);
+const pt = n=>{const p=PTS.find(x=>x.n===n); return (S.answered&&p.after)?{...p,st:p.after.st,us:[...p.us,...p.after.us],ai:p.after.ai}:p};
+const stPill = st=>({covered:'<span class="pill p-green">✓ Covered by evidence</span>',client:'<span class="pill p-blue">● Needs client input</span>',weak:'<span class="pill p-amber">▲ Weak</span>',legal:'<span class="pill p-purple">◆ Lawyer decision</span>'}[st]);
+const cite = (k,p)=>`<span class="cite" onclick="openEx('${k}','${p||''}')">📎 ${k==='KE'?'KE':'Anlage '+k}${p?' · '+p:''}</span>`;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2600)}
+
+function counts(){
+  const open=PTS.map(p=>pt(p.n)).filter(p=>p.st!=='covered').length;
+  $('#nbDef').textContent=open;
+  $('#nbQ').textContent=S.answered?'✓':'3'; $('#nbQ').style.background=S.answered?'var(--green)':'';
+  $('#nbEv').textContent=S.answered?19:16; if($('#nbW')){const r=6-(S.added?S.added.size:0);$('#nbW').textContent=r||'✓';$('#nbW').style.background=r?'':'var(--green)';}
+}
+
+/* ---------- VIEWS ---------- */
+const V = {};
+V.overview = ()=>{
+ const c=PTS.map(p=>pt(p.n)); const cov=c.filter(p=>p.st==='covered').length;
+ return `
+ <div class="deadline">⏰ <div><b>Replik due 19 Jan 2027</b> (21 days) · court order of 22 Dec 2026 via beA. Draft is ${S.answered?'<b>ready for review</b>':'<b>78% complete</b> — waiting on 2 client answers'}.</div><div class="spacer"></div><button class="btn sec" onclick="go('draft')">Open draft →</button></div>
+ <div class="grid g4">
+  <div class="card stat"><div class="k">Amount in dispute</div><div class="v">€86,400</div><div class="s">Vorschuss § 637 III BGB + expert fees</div></div>
+  <div class="card stat"><div class="k">Case file</div><div class="v">${S.answered?226:212} pages</div><div class="s">${S.answered?19:16} exhibits · fully indexed</div></div>
+  <div class="card stat"><div class="k">Contested points</div><div class="v">${cov}/7 <span style="font-size:13px;color:var(--green)">covered</span></div><div class="s">from Klageerwiderung 18 Dec</div></div>
+  <div class="card stat"><div class="k">Lawyer time saved</div><div class="v">~${S.answered?9:7}h</div><div class="s">vs. manual file review & drafting</div></div>
+ </div>
+ <div class="card"><h3>Procedure</h3>
+  <div class="pipe"><div class="done">Intake</div><div class="done">Pre-trial letters</div><div class="done">Claim filed<br>10 Feb 26</div><div class="done">Defence rec'd<br>18 Dec 26</div><div class="cur">Reply (Replik)<br>due 19 Jan</div><div>Hearing</div><div>Judgment</div></div>
+ </div>
+ <div class="grid g2">
+  <div class="card"><h3>✨ AI case summary</h3><div class="ai" style="background:none;border:0;padding:0">
+   The Webers claim an advance of <b>€82,200</b> for repairing defective basement waterproofing (missing joint band at the wall/floor joint, ${cite('K8','S. 31')}) plus €4,200 expert fees. The builder accepted the defect notice in writing via its site manager ${cite('K5')} but never repaired despite a 4-week deadline ${cite('K7')}.<br><br>
+   The defence argues condensation, lack of authority, inflated costs and own alterations by the clients. <b>Strongest point for us:</b> K1 § 4.2 names Kaya as Bauleiter. <b>Weakest:</b> ${S.answered?'none open — cost amount now backed by second quote':'amount of repair costs (single estimate) and the flooring allegation — client input requested'}.<br><br>🎯 <b>6 weak spots found in the defence</b>, incl. a self-contradiction (KE S. 9 vs. S. 14) and a legal error on § 640 III BGB. <a href="#" onclick="go('weak');return false">Review →</a>
+  </div></div>
+  <div class="card"><h3>Activity</h3><div class="feed">
+   ${S.answered?'<div><span class="t">just now</span>✅ Webers answered 3 questions · 3 new exhibits (K11–K13) · draft updated</div>':''}
+   <div><span class="t">27 Dec</span>💬 3 questions sent to Webers via client app</div>
+   <div><span class="t">22 Dec</span>📨 beA: court sets Replik deadline 19 Jan 2027</div>
+   <div><span class="t">18 Dec</span>📨 beA: Klageerwiderung received · 38 pp + B1–B6 · auto-analysed in 4 min</div>
+   <div><span class="t">03 Nov</span>📧 Julia Weber forwarded 4 emails → filed as K4–K6</div>
+  </div></div>
+ </div>`;
+};
+
+V.defence = ()=>{
+ const c=PTS.map(p=>pt(p.n));
+ const n=st=>c.filter(p=>p.st===st).length;
+ return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Analysis of Klageerwiderung (18 Dec 2026, 38 pages)</div>
+ The defendant contests <b>7 points</b>. Each is mapped against our 212-page file. Click a point to see their argument next to our evidence.</div>
+ <div class="filters">${stPill('covered')} <b style="margin-right:10px">${n('covered')}</b> ${stPill('client')} <b style="margin-right:10px">${n('client')}</b> ${stPill('legal')} <b>${n('legal')}</b>
+ <div class="spacer"></div>${!S.answered?'<button class="btn pri" onclick="go(\'questions\')">Review questions for client →</button>':''}</div>
+ ${c.map(p=>`
+  <div class="point ${S.openPt===p.n?'open':''}" id="pt${p.n}">
+   <div class="hd" onclick="togglePt(${p.n})"><div class="num">${p.n}</div><div class="ttl">${p.t}</div><div class="spacer"></div>${stPill(p.st)}</div>
+   <div class="bd"><div class="cols">
+     <div class="box them"><h5>Their argument</h5><div class="quote">${p.them}</div><div style="margin-top:6px">${cite('KE',p.them.match(/S\. \d+/)[0])} ${p.themC.map(k=>cite(k)).join(' ')}</div></div>
+     <div class="box us"><h5>Our evidence</h5>${p.us.length?'<ul>'+p.us.map(u=>`<li>${cite(u[0],u[1])} ${u[2]}</li>`).join('')+'</ul>':'<i style="color:var(--muted)">Nothing in file yet.</i>'}</div>
+   </div>
+   <div class="ai" style="margin-top:10px;padding:10px 12px"><div class="lbl">✨ Assessment</div>${p.ai}
+    ${p.st==='legal'?'<div style="margin-top:8px"><button class="btn grn" onclick="decide()">Accept: add Beweisantrag</button> <button class="btn sec" onclick="toast(\'Noted — point left for manual drafting\')">I\'ll handle it</button></div>':''}
+    ${p.st==='client'?'<div style="margin-top:8px"><button class="btn pri" onclick="go(\'questions\')">See client question</button></div>':''}
+   </div></div>
+  </div>`).join('')}`;
+};
+
+V.evidence = ()=>{
+ const all={...EX,...(S.answered?NEWEX:{})};
+ return `<div class="card"><h3>Case file <span style="font-weight:400;color:var(--muted);font-size:12.5px">· OCR'd, indexed, every page citable · auto-numbered as Anlagen</span><div class="spacer"></div><button class="btn sec" onclick="toast('Mock: drag & drop / forward emails to weber-hausbau@cases.caseflow.de')">+ Add files</button></h3>
+ <table><tr><th>No.</th><th>Document</th><th>Date</th><th>Pages</th><th>AI tags</th><th>Source</th></tr>
+ ${Object.entries(all).map(([k,e])=>`<tr class="row ${NEWEX[k]?'new':''}" onclick="openEx('${k}')"><td><b>${k}</b></td><td>${e.t}</td><td>${e.d}</td><td>${e.p}</td><td>${e.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</td><td style="color:var(--muted);font-size:12px">${e.src}</td></tr>`).join('')}
+ </table></div>`;
+};
+
+V.timeline = ()=>{
+ const ev=[
+  ['14.03.2023','Construction contract signed; basement waterproofing per DIN 18533; Kaya named Bauleiter','K1','',''],
+  ['22.09.2024','Acceptance (Abnahme) — no reservation regarding basement','K2','',''],
+  ...(S.answered?[['21.10.2024','Flooring professionally installed by Raumwerk GmbH; basement dry','K12','','new'],['19.10.2024','Photos: basement dry','K13','','new']]:[]),
+  ['03.04.2025','Webers notice moisture in basement storage room','K3','key',''],
+  ['07.04.2025','Written defect notice to builder','K4','key',''],
+  ['28.04.2025','Site visit; Kaya: „Ursache vermutlich Anschlussfuge, wir kümmern uns.“','K5','key',''],
+  ['02.06.2025','Reminder — no response','K6','',''],
+  ['18.07.2025','Deadline set for repair until 15.08.2025','K7','',''],
+  ['15.08.2025','Deadline expires without any repair attempt','K7','warn',''],
+  ['14.11.2025','Expert report: missing joint band, repair cost €82,200','K8','key',''],
+  ...(S.answered?[['09.01.2026','Second quote Abdichtung Bayer: €79,500','K11','','new']]:[]),
+  ['10.02.2026','Claim filed at LG München II','—','',''],
+  ['18.12.2026','Klageerwiderung received via beA','KE','',''],
+  ['19.01.2027','Deadline Replik','—','warn',''],
+ ];
+ return `<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Visual timeline</div>Who did what, and when, in three lanes. Gaps and inconsistencies are flagged automatically. Click a dot to open the document.</div><div class="card" style="padding:10px">${tlSvg()}</div><div class="card"><h3>Facts timeline <span style="font-weight:400;color:var(--muted);font-size:12.5px">· auto-built from all documents & emails · each fact sourced</span></h3><div class="tl">
+ ${ev.map(e=>`<div class="e ${e[3]}"><div class="d">${e[0]} ${e[4]?'<span class="pill p-green">new from client</span>':''}</div><div class="x">${e[1]}</div>${e[2]!=='—'?cite(e[2]):''}</div>`).join('')}
+ </div></div>`;
+};
+
+V.questions = ()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Generated from gaps in the defence analysis</div>Instead of a long email, the Webers get 3 precise questions in their app, each explained in plain language. Answers and uploads flow straight into the case file and the draft.</div>
+ ${Q.map((q,i)=>`<div class="q"><div style="display:flex;gap:8px;align-items:center"><b>Q${i+1}.</b> <span>${q.q}</span><div class="spacer"></div><span class="pill p-amber">Point ${q.pt}</span>${S.answered?'<span class="pill p-green">Answered</span>':'<span class="pill p-blue">Sent 27 Dec · open</span>'}</div>
+  <div class="why">Why we ask: ${q.why}</div>
+  ${S.answered?`<div class="ans"><b>Julia Weber:</b> ${q.ans}</div>${q.files.length?'<div class="files">'+q.files.map(f=>`<span class="file">📄 ${f}</span>`).join('')+'</div>':''}`:''}
+ </div>`).join('')}
+ ${S.answered?'':'<div style="display:flex;gap:10px;align-items:center"><button class="btn sec" onclick="toast(\'Reminder sent to Julia & Thomas Weber\')">Send reminder</button><span style="color:var(--muted);font-size:12.5px">Tip: switch to <b>Client view</b> (top right) to answer as the Webers.</span></div>'}
+`;
+
+V.draft = ()=>{
+ const s6 = S.answered
+  ? `<p class="fresh">Die Behauptung, die Kläger hätten in Eigenleistung Laminat und Trockenbau eingebracht, ist unzutreffend. Die Arbeiten wurden am 21.10.2024 fachgerecht durch die Raumwerk GmbH ausgeführt ${cite('K12')}. Der Keller war zu diesem Zeitpunkt vollständig trocken ${cite('K13','Fotos 1–6')}; Feuchtigkeit trat erstmals im April 2025 auf ${cite('K3')}.</p>`
+  : `<div class="gap">⏳ <b>Awaiting client input (Q1)</b> — who installed the flooring and when. Paragraph will be drafted automatically once the Webers answer.</div>`;
+ const s5 = S.answered
+  ? `<p>Die Höhe des Vorschusses ist durch das Privatgutachten ${cite('K9','S. 4–9')} belegt und wird durch das unabhängige Angebot der Abdichtung Bayer GmbH über EUR 79.500 bestätigt ${cite('K11')}<span class="fresh" style="display:inline;padding:2px 4px"> — eine Abweichung von unter 4 %</span>. Eine Injektionsabdichtung ist bei fehlendem Fugenband technisch ungeeignet ${cite('K8','S. 41')}.</p>`
+  : `<p>Die Höhe des Vorschusses ist durch das Privatgutachten belegt ${cite('K9','S. 4–9')}. Eine Injektionsabdichtung ist bei fehlendem Fugenband technisch ungeeignet ${cite('K8','S. 41')}.</p><div class="gap">⏳ <b>Awaiting client input (Q2)</b> — second quote would strengthen this section.</div>`;
+ const s7 = S.decided
+  ? `<p class="fresh">Vorsorglich wird zum Beweis der Tatsache, dass die Abdichtung im Bereich der Anschlussfuge Wand/Bodenplatte mangelhaft ist, weil kein Fugenband eingebaut wurde, beantragt, <b>ein Sachverständigengutachten einzuholen</b> (§ 403 ZPO).</p>`
+  : `<div class="lawyer">◆ <b>Your decision:</b> request a court-appointed expert (§ 403 ZPO)? <button class="btn grn" style="margin-left:8px;padding:5px 10px" onclick="decide()">Add Beweisantrag</button></div>`;
+ return `
+ <div class="reviewbar"><span class="pill ${S.answered?'p-green':'p-amber'}">${S.answered?'Ready for lawyer review':'Draft · 78% · 2 gaps'}</span><span style="font-size:12.5px;color:var(--muted)">Every factual statement is linked to a page in the file. Click any 📎 to verify.</span><div class="spacer"></div><button class="btn sec" onclick="toast('Mock: exported to Word with Anlagenverzeichnis')">Export .docx</button><button class="btn pri" ${S.answered&&S.decided?'':'disabled'} onclick="toast('Mock: signed with qeS and sent to LG München II via beA ✓')">Sign & send via beA</button></div>
+ <div class="doc">
+  <h2>Replik</h2><div class="sub">In dem Rechtsstreit Weber ./. Hausbau Südbayern GmbH · Az. 9 O 2214/26 · Landgericht München II</div>
+  <p>namens und in Vollmacht der Kläger nehmen wir zur Klageerwiderung vom 18.12.2026 wie folgt Stellung:</p>
+  <h4>I. Zum Mangel</h4>
+  <p>Die Behauptung der Beklagten, die Feuchtigkeit beruhe auf Kondensat infolge unzureichenden Lüftens (KE S. 6), ist unzutreffend. Die Feuchtemessungen des Sachverständigen Hofmann zeigen ein zur Anschlussfuge hin ansteigendes Feuchteprofil ${cite('K8','S. 23–27')}. Zudem finden sich entlang der Fuge Salzausblühungen ${cite('K3','Fotos 4–9')}, die durch Kondensat nicht entstehen können. Das von der Beklagten vorgelegte Feuchteprotokoll ${cite('B2')} umfasst lediglich elf Tage im Februar 2026 und ist für die Schadensursache ohne Aussagekraft.</p>
+  ${extra('I')}<h4>II. Zur Mängelanzeige und zum Anerkenntnis</h4>
+  <p>Die Mängelanzeige vom 07.04.2025 ${cite('K4')} ist der Beklagten zugegangen. Dies belegt bereits deren eigene Antwort vom 28.04.2025 ${cite('K5')}, in welcher der Bauleiter Kaya erklärt: „Ursache vermutlich Anschlussfuge, wir kümmern uns.“ Entgegen KE S. 14 war Herr Kaya ausdrücklich als Bauleiter der Beklagten benannt ${cite('K1','S. 3, § 4.2')}.</p>
+  ${extra('II')}<h4>III. Zur Fristsetzung</h4>
+  <p>Die mit Schreiben vom 18.07.2025 gesetzte Frist von vier Wochen ${cite('K7')} war angemessen, zumal die Beklagte seit der Mängelanzeige über vier Monate untätig geblieben war ${cite('K6')}.</p>
+  <h4>IV. Zur Höhe</h4>${s5}
+  ${extra('IV')}<h4>V. Zu angeblichen Eigenleistungen</h4>${s6}
+  ${extra('V')}<h4>VI. Beweisantrag</h4>${s7}
+  <p style="margin-top:28px">Dr. Sarah Lehmann<br>Rechtsanwältin</p>
+ </div>`;
+};
+
+/* ---------- CLIENT ---------- */
+function renderClient(){
+ const done=S.answered;
+ $('#clientApp').innerHTML=`
+ <div class="chead"><div class="logo" style="color:var(--text)"><span class="dot"></span>Caseflow</div><div class="spacer"></div><div class="toggle"><button data-role="lawyer">Lawyer view</button><button class="on" data-role="client">Client view</button></div></div>
+ <div class="card"><div style="font-size:12px;color:var(--muted)">Hello Julia & Thomas 👋</div><h2 style="font-size:20px;margin:4px 0">Your case: Basement waterproofing</h2>
+  <div style="color:var(--muted);font-size:13px">Weber vs. Hausbau Südbayern GmbH · Regional Court Munich II</div>
+  <div class="steps"><div class="d"></div><div class="d"></div><div class="d"></div><div class="d"></div><div></div><div></div></div>
+  <div style="font-size:13.5px;line-height:1.6"><b>Where we are:</b> The builder has responded to our lawsuit. They deny responsibility, mainly saying the moisture comes from ventilation and that the repair should be cheaper. Your lawyer is preparing our reply, due <b>19 January</b>. Next step after that is usually a court hearing (typically 2–4 months later).</div>
+ </div>
+ <div class="card lawyerbox"><div class="avatar">SL</div><div><b>Dr. Sarah Lehmann</b> needs ${done?'nothing right now ✓':'<b>3 answers</b> from you by 8 January'}<div style="font-size:12.5px;color:var(--muted)">Your answers go straight into the court reply. No need to write long emails.</div></div></div>
+ ${Q.map((q,i)=>`<div class="q"><b>${i+1}. ${q.q}</b><div class="why">💡 ${q.why}</div>
+  ${done?`<div class="ans">${q.ans}</div>`:`<textarea id="a${i}" placeholder="Type your answer…"></textarea>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sec" onclick="attach(${i})">📎 Add photo / document</button><button class="btn sec" onclick="fill(${i})" style="font-size:12px">✨ Demo: fill answer</button></div>`}
+  <div class="files" id="f${i}">${done?q.files.map(f=>`<span class="file">📄 ${f}</span>`).join(''):''}</div></div>`).join('')}
+ ${done?'<div class="card" style="text-align:center;color:var(--green);font-weight:600">✓ Sent to Dr. Lehmann · thank you!</div>':'<button class="btn pri" style="width:100%;padding:13px" onclick="submitClient()">Send answers to my lawyer</button>'}
+ <div class="card" style="margin-top:16px"><h3>Recent documents in your case</h3><div class="feed">
+  <div><span class="t">18 Dec</span>Builder's response to the lawsuit — <a href="#" onclick="return false">plain-language summary</a></div>
+  <div><span class="t">10 Feb</span>Our lawsuit as filed</div></div></div>`;
+ bindToggle();
+}
+function attach(i){const q=Q[i];const f=$('#f'+i);(q.files.length?q.files:['Foto_'+(i+1)+'.jpg']).forEach(x=>{f.insertAdjacentHTML('beforeend',`<span class="file">📄 ${x}</span>`)});}
+function fill(i){$('#a'+i).value=Q[i].ans; if(!$('#f'+i).children.length) attach(i);}
+function submitClient(){
+ S.answered=true; toast('Sent to Dr. Lehmann ✓ — case file & draft updated');
+ setTimeout(()=>{setRole('lawyer'); go('draft');
+  addMsg('a',`✅ The Webers answered all 3 questions and uploaded 3 documents. I filed them as <b>K11–K13</b>, updated points 5 and 6 to <b>covered</b>, and drafted sections IV and V of the Replik (highlighted green). Only open item: your decision on the court-appointed expert (section VI).`);},900);
+}
+
+/* ---------- interactions ---------- */
+function decide(){S.decided=true;toast('Beweisantrag added to section VI');if(S.view==='defence'){render()}else go('draft')}
+function togglePt(n){S.openPt=S.openPt===n?null:n;render()}
+function go(v){S.view=v;document.querySelectorAll('.nav').forEach(e=>e.classList.toggle('active',e.dataset.v===v));render();$('#main').scrollTop=0}
+function render(){
+ const titles={overview:'Overview',defence:'Defence analysis',evidence:'Evidence',timeline:'Timeline',questions:'Client questions',draft:'Draft reply (Replik)',weak:'Weak spots & stress test',map:'Argument map',cases:'Similar cases'};
+ $('#vt').textContent=titles[S.view]; $('#view').innerHTML=V[S.view](); counts(); renderSugg();
+}
+function setRole(r){
+ S.role=r; $('#app').classList.toggle('hidden',r==='client'); $('#clientApp').classList.toggle('hidden',r!=='client');
+ if(r==='client') renderClient(); else render();
+ document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===r));
+}
+function bindToggle(){document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role))}
+
+/* ---------- exhibit viewer ---------- */
+const PAGES = {
+ K1:`<p style="text-align:center"><b>BAUVERTRAG</b><br>zwischen Thomas und Julia Weber, Starnberg (Bauherren)<br>und Hausbau Südbayern GmbH, Weilheim (Auftragnehmer)</p><p>…</p><p><b>§ 4 Bauleitung und Vertretung</b></p><p>4.1 Der Auftragnehmer stellt für die gesamte Bauzeit eine fachkundige Bauleitung.</p><p>4.2 <mark>Bauleiter und bevollmächtigter Vertreter des Auftragnehmers auf der Baustelle ist Herr M. Kaya.</mark> Erklärungen des Bauleiters gelten als Erklärungen des Auftragnehmers.</p><p>4.3 Ein Wechsel des Bauleiters ist den Bauherren schriftlich anzuzeigen.</p><p style="color:#999;font-family:Inter;font-size:12px;margin-top:20px">Seite 3 von 24 · Anlage K1</p>`,
+ K5:`<p style="font-family:Inter;font-size:13px;color:#555">Von: M. Kaya &lt;m.kaya@hausbau-suedbayern.de&gt;<br>An: Julia Weber<br>Datum: 28.04.2025, 16:42<br>Betreff: AW: Feuchtigkeit Keller Lagerraum</p><p>Hallo Frau Weber,</p><p>danke für Ihre Nachricht vom 07.04. und für den Termin heute. Wir haben uns die Stelle angeschaut. <mark>Ursache vermutlich Anschlussfuge, wir kümmern uns.</mark> Ich melde mich wegen eines Termins für die Nachbesserung.</p><p>Viele Grüße<br>M. Kaya<br>Bauleitung</p><p style="font-family:Inter;font-size:12px;color:#888">&gt; Am 07.04.2025 schrieb Julia Weber: Sehr geehrte Damen und Herren, im Kellerlagerraum tritt an der Wand zur Bodenplatte (Nordseite) Feuchtigkeit auf …</p><p style="color:#999;font-family:Inter;font-size:12px;margin-top:20px">Seite 1 von 1 · Anlage K5</p>`,
+ K8:`<p><b>5.3 Feuchtemessungen (Darr-Methode / kapazitiv)</b></p><p>An insgesamt 14 Messpunkten wurde die Materialfeuchte ermittelt (Tabelle 4). <mark>Die Messwerte steigen zur Anschlussfuge Wand/Bodenplatte hin deutlich an (von 2,1 M.-% auf 7,8 M.-%).</mark> Ein solches Feuchteprofil ist für eindringendes Wasser typisch; bei Kondensatbildung wäre eine gleichmäßige Oberflächenfeuchte zu erwarten.</p><p>Entlang der Fuge zeigen sich Salzausblühungen (vgl. Foto 7), die auf einen Wassertransport durch das Bauteil hinweisen.</p><p style="color:#999;font-family:Inter;font-size:12px;margin-top:20px">Seite 24 von 64 · Anlage K8</p>`,
+ KE:`<p><b>Klageerwiderung</b> · Dr. Brandt & Partner Rechtsanwälte</p><p>…</p><p>Die Feuchtigkeit ist ausschließlich auf unzureichendes Lüftungsverhalten der Kläger zurückzuführen (Kondensat). Beweis: Feuchteprotokoll, Anlage B2.</p><p>…</p><p><mark>Herr Kaya war nicht bevollmächtigt, Erklärungen zur Mangelursache abzugeben.</mark></p><p style="color:#999;font-family:Inter;font-size:12px;margin-top:20px">Auszug · 38 Seiten</p>`,
+};
+function openEx(k,p){
+ const e=EX[k]||NEWEX[k]; $('#mt').textContent=(k==='KE'?'':'Anlage ')+k+' — '+e.t; $('#ms').textContent=(p?p+' · ':'')+e.p+' pages · '+e.src;
+ $('#mb').innerHTML=PAGES[k]||`<p style="font-family:Inter;color:#888;text-align:center;padding:60px 0">📄 Page preview of <b>${e.t}</b><br><br>(mock — full document viewer with highlights in the real product)</p>`;
+ $('#modal').classList.add('show');
+}
+function closeM(){$('#modal').classList.remove('show')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+
+/* ---------- chat ---------- */
+const A = [
+ {q:'Where is their argument weakest?',k:['loophole','weakest','their','lücke','widerspruch','contradict'],a:()=>`Top 3 weak spots in the Klageerwiderung:<ul><li><b>Self-contradiction:</b> denies receiving our notice ${cite('KE','S. 9')} but describes the site visit to inspect the reported moisture ${cite('KE','S. 14')}</li><li><b>Legal error:</b> relies on acceptance without reservation ${cite('KE','S. 11')}, but § 640 III BGB only bars defects known at acceptance</li><li><b>Inadmissible denial:</b> denies receipt „mit Nichtwissen“ of an email to their own inbox (§ 138 IV ZPO)</li></ul><button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="go('weak')">Open all 6 →</button>`},
+ {q:'Did the builder ever admit the defect?',k:['admit','admission','anerkannt','zugegeben'],a:()=>`Yes, in writing:<ul><li>${cite('K5')} 28.04.2025, M. Kaya: „Ursache vermutlich Anschlussfuge, wir kümmern uns.“</li><li>The defence says Kaya had no authority (KE S. 14), but ${cite('K1','S. 3, § 4.2')} names him as <b>Bauleiter and authorised representative</b>, and says his statements count as the builder's.</li></ul>`},
+ {q:"What's our weakest point?",k:['weak','risk','schwach'],a:()=>S.answered?`Now the <b>legal point 7</b>: the private report ${cite('K8')} counts only as party submission. I recommend requesting a court-appointed expert (§ 403 ZPO). Cost amount is now solid with ${cite('K9')} and ${cite('K11')} within 4%.`:`The <b>repair cost amount</b> (point 5). We have only one estimate ${cite('K9')} against their €31,000 injection proposal ${cite('B4')}. I've asked the Webers for further quotes (Q2). Second: the <b>flooring allegation</b> (point 6), where we have no evidence yet.`},
+ {q:'Summarise the Klageerwiderung',k:['summar','zusammen','defence','erwiderung'],a:()=>`38 pages, 5 lines:<ul><li>Moisture = condensation from poor ventilation ${cite('KE','S. 6')}</li><li>Defect notice not received / too vague ${cite('KE','S. 9')}</li><li>Kaya not authorised ${cite('KE','S. 14')}</li><li>Repair costs inflated, €31k injection suffices ${cite('B4')}</li><li>Clients' own flooring caused moisture ${cite('KE','S. 24')}</li></ul>Also: private expert report is only party submission (S. 28) and the deadline was too short (S. 17).`},
+ {q:'Which deadlines are coming up?',k:['deadline','frist','due'],a:()=>`<ul><li><b>8 Jan</b> — internal: client answers due</li><li><b>12 Jan</b> — internal: draft final review (suggested)</li><li><b>19 Jan 2027</b> — Replik to LG München II (court order 22.12.2026)</li></ul>All synced to your firm calendar.`},
+ {q:'Draft an update email to the Webers',k:['email','update','mail'],a:()=>`<i>Liebe Frau Weber, lieber Herr Weber,<br>die Gegenseite hat auf unsere Klage erwidert. Kurz gesagt bestreitet sie den Mangel und hält die Kosten für überhöht. Wir sehen uns gut aufgestellt, insbesondere weil der Bauleiter den Mangel schriftlich eingeräumt hat. ${S.answered?'Vielen Dank für Ihre Antworten, diese sind bereits eingearbeitet.':'Bitte beantworten Sie bis 8. Januar die drei Fragen in Ihrer App.'}<br>Herzliche Grüße, Sarah Lehmann</i><br><br><button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="toast('Mock: sent to client app')">Send via client app</button>`},
+];
+function renderSugg(){$('#sugg').innerHTML=A.map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}
+function addMsg(r,h){const m=document.createElement('div');m.className='m '+r;m.innerHTML=h;$('#msgs').appendChild(m);$('#msgs').scrollTop=1e6;return m}
+function ask(i,txt){
+ addMsg('u',txt||A[i].q); const t=addMsg('a','<div class="typing"><span></span><span></span><span></span></div>');
+ setTimeout(()=>{t.innerHTML=i>=0?A[i].a():`In this mock I can answer the suggested questions. In the real product I'd search all ${S.answered?226:212} pages and answer with page citations.`;$('#msgs').scrollTop=1e6},900);
+}
+function sendFree(){const v=$('#ci').value.trim();if(!v)return;$('#ci').value='';const l=v.toLowerCase();const i=A.findIndex(a=>a.k.some(k=>l.includes(k)));ask(i,v)}
+$('#cs').onclick=sendFree;$('#ci').onkeydown=e=>{if(e.key==='Enter')sendFree()};
+
+
+/* ---------- WEAK SPOTS ---------- */
+S.added = new Set();
+const WS=[
+ {id:'w1',sev:'high',type:'Self-contradiction',t:'Denies receiving the defect notice, but admits a site visit to inspect that very defect',d:'KE p. 9 denies receipt of the notice. KE p. 14 itself describes the 28.04.2025 visit „zur Begutachtung der gemeldeten Feuchtigkeit“. Inspecting a <i>reported</i> defect presupposes the report.',c:[['KE','S. 9'],['KE','S. 14'],['K5']],sec:'II',txt:'Der Vortrag der Beklagten ist zudem widersprüchlich: Während sie auf S. 9 den Zugang der Mängelanzeige bestreitet, räumt sie auf S. 14 selbst einen Ortstermin am 28.04.2025 „zur Begutachtung der gemeldeten Feuchtigkeit“ ein. Ein solcher Termin setzt die Kenntnis der Mängelanzeige zwingend voraus.'},
+ {id:'w2',sev:'high',type:'Procedural · § 138 IV ZPO',t:'Denial „mit Nichtwissen“ of an email in their own inbox is inadmissible',d:'Receipt of an email at the builder\'s own company address is within its own sphere. Denial with lack of knowledge is inadmissible, so receipt counts as admitted (§ 138 III ZPO).',c:[['KE','S. 9'],['K4']],sec:'II',txt:'Das Bestreiten des Zugangs mit Nichtwissen ist im Übrigen unzulässig, da der Eingang einer E-Mail im eigenen Geschäftspostfach Gegenstand eigener Wahrnehmung der Beklagten ist (§ 138 Abs. 4 ZPO). Der Zugang gilt daher als zugestanden (§ 138 Abs. 3 ZPO).'},
+ {id:'w3',sev:'high',type:'Legal error',t:'„Acceptance without reservation“ only bars defects known at acceptance',d:'KE p. 11 argues the Abnahme without reservation (K2) excludes the claim. § 640 III BGB only covers defects <i>known</i> at acceptance. The moisture first appeared in April 2025, more than 6 months later (K3).',c:[['KE','S. 11'],['K2'],['K3']],sec:'I',txt:'Der Einwand der vorbehaltlosen Abnahme (KE S. 11) geht fehl. § 640 Abs. 3 BGB schließt nur solche Mängelrechte aus, die dem Besteller bei Abnahme bekannt waren. Die Durchfeuchtung trat erst im April 2025 und damit über sechs Monate nach der Abnahme zutage.'},
+ {id:'w4',sev:'med',type:'Evidence quality',t:'Humidity log B2 measures room air, not wall moisture',d:'B2 records relative air humidity over 11 days in Feb 2026. It says nothing about material moisture at the wall/floor joint, which is what the expert measured (K8 p. 24).',c:[['B2'],['K8','S. 24']],sec:'I',txt:'Hinzu kommt, dass das Protokoll B2 ausschließlich die relative Raumluftfeuchte erfasst, nicht jedoch die Materialfeuchte des Bauteils. Über die Ursache der Durchfeuchtung der Anschlussfuge trifft es keine Aussage.'},
+ {id:'w5',sev:'med',type:'Interested party',t:'Counter-estimate B4 comes from a company with the same managing director',d:'Automatic company-register check: „Bautechnik Südbayern GmbH“, the issuer of B4, shares its managing director with the defendant. Its estimate is effectively party submission.<br><span class="pill p-purple" style="margin-top:6px">◆ Verify: register extract auto-retrieved → add as K14</span>',c:[['B4']],sec:'IV',txt:'Das Gegenangebot B4 stammt von der Bautechnik Südbayern GmbH, deren Geschäftsführer zugleich Geschäftsführer der Beklagten ist. Es handelt sich der Sache nach um Parteivortrag ohne eigenständigen Beweiswert.'},
+ {id:'w6',sev:'med',type:'No evidence offered',t:'„Own alterations“ claim comes with no evidence at all',d:'KE p. 24 asserts DIY flooring/drywall but names no witness, document or expert (no Beweisantritt), so the claim is unsubstantiated.',c:[['KE','S. 24']],sec:'V',txt:'Für ihre Behauptung angeblicher Eigenleistungen bietet die Beklagte zudem keinerlei Beweis an.'},
+];
+const RED=[
+ {t:'Private expert report counts only as party submission',d:'The court will likely appoint its own expert. Pre-empt with a § 403 ZPO request (draft section VI).',st:'legal'},
+ {t:'Contributory negligence: dehumidifier only from May 2025',d:'They may argue the damage worsened through a late reaction. Weak argument: the clients notified the builder within 4 days (K3 → K4). Suggest one pre-emptive sentence.',st:'weak'},
+ {t:'Limitation period (§ 634a BGB)',d:'5 years for buildings from acceptance on 22.09.2024, so it runs until 2029. No risk.',st:'covered'},
+ {t:'Court expert might favour the injection method',d:'K8 p. 41 and the independent quote K11 both rule out injection for a missing joint band. Put this exact question to the court expert.',st:'covered'},
+];
+function extra(sec){return WS.filter(w=>w.sec===sec&&S.added.has(w.id)).map(w=>`<p class="ws-p">${w.txt} <span class="pill" style="background:#fff0c2;color:#8a6500;font-family:Inter">🎯 from weak-spot analysis</span></p>`).join('')}
+function addWS(id){S.added.add(id);toast('Added to draft reply ✓');render()}
+function addAllWS(){WS.forEach(w=>S.added.add(w.id));toast('All 6 arguments added to the draft');go('draft')}
+V.weak=()=>`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Adversarial review of the Klageerwiderung</div>Every sentence of their 38-page brief was checked for <b>contradictions</b>, <b>claims with no evidence offered</b>, <b>legal errors</b>, <b>procedural defects</b> and <b>weak evidence</b>, against our file, the statutes and comparable decisions. Each finding comes with a ready-to-use paragraph for the reply.</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="font-size:15px">🎯 Weak spots in their argument <span style="color:var(--muted);font-weight:400">(${WS.length})</span></h3><div class="spacer"></div><button class="btn pri" onclick="addAllWS()">Add all to draft</button></div>
+ ${WS.map(w=>`<div class="wsc"><div style="display:flex;gap:8px;align-items:center"><span class="sev ${w.sev}">${w.sev==='high'?'High impact':'Medium'}</span><span class="tp">${w.type}</span><div class="spacer"></div>${S.added.has(w.id)?'<span class="pill p-green">✓ In draft</span>':`<button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="addWS('${w.id}')">+ Add to reply</button>`}</div>
+  <h4>${w.t}</h4><p>${w.d}</p><div style="margin-top:8px">${w.c.map(c=>cite(c[0],c[1])).join(' ')}</div></div>`).join('')}
+ <div style="display:flex;align-items:center;gap:10px;margin:22px 0 10px"><h3 style="font-size:15px">🛡️ Stress test: where they'll attack us next</h3></div>
+ <div class="card">${RED.map(r=>`<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f0f2f5"><div style="width:150px;flex-shrink:0">${stPill(r.st)}</div><div><b style="font-size:13.5px">${r.t}</b><div style="font-size:13px;color:#4b5565;margin-top:2px">${r.d}</div></div></div>`).join('')}</div>`;
+
+/* ---------- ARGUMENT MAP ---------- */
+const MN=()=>[
+ {id:'r',x:550,y:320,l:'Advance €86,400 · §§ 634 Nr. 2, 637 III BGB',k:'root',d:'Claim for an advance on repair costs (€82,200) plus expert fees (€4,200).'},
+ {id:'b1',x:300,y:175,l:'1 · Defect',k:'branch',p:'r'},{id:'b2',x:800,y:175,l:'2 · Notice & admission',k:'branch',p:'r'},
+ {id:'b3',x:880,y:345,l:'3 · Deadline',k:'branch',p:'r'},{id:'b4',x:760,y:505,l:'4 · Amount',k:'branch',p:'r'},{id:'b5',x:300,y:480,l:'5 · Their defences',k:'branch',p:'r'},
+ {id:'l1',x:115,y:85,l:'Joint band missing · K8',k:'ok',p:'b1',d:`Expert: no joint band at wall/floor joint ${cite('K8','S. 31')}`},
+ {id:'l2',x:370,y:55,l:'Moisture profile · K8',k:'ok',p:'b1',d:`Moisture increases toward the joint ${cite('K8','S. 24')}`},
+ {id:'l3',x:100,y:200,l:'Efflorescence · K3',k:'ok',p:'b1',d:`Salt deposits along joint ${cite('K3','Fotos 4–9')}`},
+ {id:'l4',x:690,y:55,l:'Defect notice · K4',k:'ok',p:'b2',d:cite('K4')},
+ {id:'l5',x:945,y:75,l:'„wir kümmern uns“ · K5',k:'ok',p:'b2',d:cite('K5')},
+ {id:'l6',x:1000,y:175,l:'Kaya = Bauleiter · K1',k:'ok',p:'b2',d:cite('K1','S. 3, § 4.2')},
+ {id:'l7',x:930,y:255,l:'★ KE contradicts itself',k:'star',p:'b2',d:WS[0].d},
+ {id:'l8',x:1010,y:345,l:'4 weeks · K7',k:'ok',p:'b3',d:cite('K7')},
+ {id:'l9',x:985,y:425,l:'No repair ever offered',k:'ok',p:'b3',d:cite('K6')},
+ {id:'l10',x:620,y:600,l:'Estimate €82,200 · K9',k:'ok',p:'b4',d:cite('K9')},
+ {id:'l11',x:880,y:600,l:S.answered?'2nd quote €79,500 · K11':'2nd quote? → client Q2',k:S.answered?'ok':'open',p:'b4',d:S.answered?cite('K11'):'Waiting for the Webers\' answer.'},
+ {id:'l12',x:1000,y:515,l:'★ B4 from related firm',k:'star',p:'b4',d:WS[4].d},
+ {id:'l13',x:110,y:395,l:'✗ Condensation (B2) ★',k:'them',p:'b5',d:WS[3].d},
+ {id:'l14',x:105,y:490,l:'✗ Acceptance · § 640 III ★',k:'them',p:'b5',d:WS[2].d},
+ {id:'l15',x:170,y:590,l:'✗ Own alterations ★',k:'them',p:'b5',d:WS[5].d+(S.answered?` Rebutted by ${cite('K12')} ${cite('K13')}`:'')},
+ {id:'l16',x:420,y:600,l:'Private report → § 403 ZPO',k:'legal',p:'b5',d:'Request a court-appointed expert (your decision, draft section VI).'},
+];
+const MS={root:['#0f1b2d','#fff'],branch:['#22385a','#fff'],ok:['#e3f6ec','#16794a'],them:['#fde8e8','#a32f2f'],star:['#fff1c2','#7a5600'],open:['#e8f0fe','#2552b5'],legal:['#efe8fd','#5b35b5']};
+V.map=()=>{
+ const n=MN(); const by=Object.fromEntries(n.map(x=>[x.id,x]));
+ const w=t=>Math.max(90,t.length*6.6+26);
+ const edges=n.filter(x=>x.p).map(x=>{const a=by[x.p];return `<path d="M${a.x},${a.y} C${(a.x+x.x)/2},${a.y} ${(a.x+x.x)/2},${x.y} ${x.x},${x.y}" stroke="${x.k==='branch'?'#9fb0c8':'#cfd8e4'}" stroke-width="${x.k==='branch'?2.5:1.5}" fill="none"/>`}).join('');
+ const nodes=n.map(x=>{const [bg,fg]=MS[x.k];const W=w(x.l);const H=x.k==='root'?44:x.k==='branch'?34:28;return `<g class="mapnode" onclick="mapSel('${x.id}')"><rect x="${x.x-W/2}" y="${x.y-H/2}" width="${W}" height="${H}" rx="${H/2}" fill="${bg}" stroke="${x.k==='star'?'#e0a800':'none'}" stroke-width="1.5"/><text x="${x.x}" y="${x.y+4}" text-anchor="middle" font-size="${x.k==='root'?13:12}" font-weight="${['root','branch'].includes(x.k)?700:600}" fill="${fg}" font-family="Inter">${x.l}</text></g>`}).join('');
+ return `<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Auto-generated from the file and both briefs</div>The whole case on one screen: the elements of the claim, our evidence, their defences and the weak spots (★). It updates live as evidence comes in. Click any node.</div>
+ <div class="card" style="padding:8px"><svg viewBox="0 0 1100 650" style="width:100%;height:auto">${edges}${nodes}</svg>
+ <div style="display:flex;gap:14px;flex-wrap:wrap;padding:6px 12px 10px;font-size:12px;color:var(--muted)"><span><span class="pill p-green">●</span> backed by evidence</span><span><span class="pill p-red">✗</span> their argument</span><span><span class="pill p-amber">★</span> weak spot found</span><span><span class="pill p-blue">●</span> open</span><span><span class="pill p-purple">◆</span> lawyer decision</span></div></div>
+ <div class="card" id="mapd"><span style="color:var(--muted)">Select a node to see details & sources.</span></div>`;
+};
+function mapSel(id){const x=MN().find(n=>n.id===id);$('#mapd').innerHTML=`<h3>${x.l}</h3><div style="font-size:13.5px;line-height:1.6">${x.d||'Branch: click its leaves for evidence.'}</div>`}
+
+/* ---------- VISUAL TIMELINE ---------- */
+function tlSvg(){
+ const X=d=>{const [y,m,dd]=d.split('-').map(Number);const v=150+((y-2024)*12+(m-7)+dd/31)*(930/32);return Math.max(150,v)};
+ const L={W:85,B:205,C:315};
+ const ev=[
+  ['2023-03-14','B','← Contract (03/23)','K1'],['2024-09-22','W','Acceptance','K2'],
+  ...(S.answered?[['2024-10-21','W','Flooring (pro)','K12']]:[]),
+  ['2025-04-03','W','Moisture noticed','K3'],['2025-04-07','W','Notice','K4'],['2025-04-28','B','Admission','K5'],
+  ['2025-06-02','W','Reminder','K6'],['2025-07-18','W','Deadline set','K7'],['2025-11-14','C','Expert report','K8'],
+  ...(S.answered?[['2026-01-09','W','2nd quote','K11']]:[]),
+  ['2026-02-10','C','Claim filed',''],['2026-02-15','B','B2 log ⚠','B2'],['2026-12-18','B','Defence brief','KE'],['2027-01-19','C','Replik due','']
+ ];
+ const yrs=[2025,2026,2027].map(y=>`<line x1="${X(y+'-01-01')}" y1="30" x2="${X(y+'-01-01')}" y2="345" stroke="#eef1f5"/><text x="${X(y+'-01-01')+4}" y="356" font-size="11" fill="#9aa6b8" font-family="Inter">${y}</text>`).join('')+`<text x="154" y="356" font-size="11" fill="#9aa6b8" font-family="Inter">Jul 2024</text>`;
+ const lanes=Object.entries({W:'Webers',B:'Builder',C:'Expert & court'}).map(([k,v])=>`<line x1="150" y1="${L[k]}" x2="1085" y2="${L[k]}" stroke="#dfe5ee" stroke-width="2"/><text x="10" y="${L[k]+4}" font-size="12.5" font-weight="600" fill="#1b2430" font-family="Inter">${v}</text>`).join('');
+ const band=(a,b,lane,col,txt,dy)=>`<rect x="${X(a)}" y="${L[lane]-12}" width="${X(b)-X(a)}" height="24" fill="${col}" opacity=".16" rx="4"/><text x="${(X(a)+X(b))/2}" y="${L[lane]+dy}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}" font-family="Inter">${txt}</text>`;
+ const bands=band('2025-04-28','2026-02-10','B','#d64545','No repair for 9 months after admitting the cause',48)+(S.answered?band('2024-09-22','2025-04-03','W','#1f9d61','Basement dry for 6 months (K13)',52):band('2024-09-22','2025-04-03','W','#9aa6b8','Dry period? unproven',52));
+ const off=[-16,24,-34,40]; const cnt={W:0,B:0,C:0};
+ const dots=ev.map(e=>{const x=X(e[0]),y=L[e[1]];const o=off[cnt[e[1]]++%4];const warn=e[2].includes('⚠')||e[2]==='Replik due';const anc=x<180?'start':x>1040?'end':'middle';return `<g style="cursor:${e[3]?'pointer':'default'}" ${e[3]?`onclick="openEx('${e[3]}')"`:''}><line x1="${x}" y1="${y}" x2="${x}" y2="${y+o+(o<0?4:-10)}" stroke="#c8d2e0"/><circle cx="${x}" cy="${y}" r="6" fill="${warn?'#d64545':'#2f6fed'}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+o}" text-anchor="${anc}" font-size="11" font-weight="500" fill="#3a4452" font-family="Inter">${e[2]}</text><title>${e[0]} · ${e[2]}${e[3]?' · '+e[3]:''}</title></g>`}).join('');
+ const nx=X('2026-02-15');
+ const note=`<text x="${nx+8}" y="${L.B-56}" font-size="10.5" fill="#d64545" font-family="Inter">↙ measured 10 months after the damage, room air only</text>`;
+ return `<svg viewBox="0 0 1100 365" style="width:100%;height:auto">${yrs}${lanes}${bands}${dots}${note}</svg>`;
+}
+
+
+/* ---------- SIMILAR CASES ---------- */
+const CASES=[
+ {c:'OLG München, judgment 14.03.2023 · 28 U 1187/22 Bau',rel:94,out:'won',h:'A missing joint band in a waterproof concrete basement is a defect even without leakage at acceptance; excavation and external sealing costs awarded as advance.',use:'Core authority for sections I and IV.'},
+ {c:'OLG Nürnberg, judgment 02.11.2021 · 2 U 3410/20',rel:88,out:'won',h:'Condensation defence rejected where salt efflorescence along the joint shows water transport through the component.',use:'Rebuts point 1 (condensation).'},
+ {c:'LG München II, judgment 19.07.2024 · 3 O 902/23',rel:85,out:'won',h:'Statements by the site manager named in the contract about the cause of a defect are attributable to the contractor.',use:'Same court as ours. Supports point 3 (Kaya).'},
+ {c:'Federal Court of Justice line on forecast risk („Prognoserisiko“)',rel:80,out:'won',h:'The client may rely on a reasonable expert-based cost estimate; the risk of overestimation lies with the contractor.',use:'Protects the amount (IV) even if the court expert later estimates lower.'},
+ {c:'OLG Stuttgart, judgment 25.05.2022 · 10 U 77/21',rel:71,out:'lost',h:'Injection sealing held sufficient; advance reduced by 60%.',use:'⚠ <b>Adverse, expect the defendant to cite it.</b> Distinguish: there the joint band existed but was damaged; here it is missing entirely (K8 p. 31).'},
+];
+V.cases=()=>`
+ <div class="banner">⚠ <b>Mock data:</b> all decisions, docket numbers and statistics on this page are made up for the demo. The real product retrieves only from verified sources (public court databases, licensed publishers) and links every citation to the original. It never cites from model memory.</div>
+ <div class="grid g2">
+  <div class="card"><h3>📊 Comparable cases · construction defect advance, LG/OLG Bavaria, 2018–2026</h3>
+   <div style="font-size:13px;color:var(--muted)">34 comparable decisions (illustrative)</div>
+   <div class="bar"><div style="width:59%;background:var(--green)"></div><div style="width:32%;background:var(--amber)"></div><div style="width:9%;background:var(--red)"></div></div>
+   <div style="font-size:12.5px;display:flex;gap:14px"><span>🟩 Full advance 59%</span><span>🟨 Partial 32%</span><span>🟥 Dismissed 9%</span></div>
+   <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Pattern</div>Partial awards are mostly cut by ~27%, almost always when the plaintiff had <b>only one cost estimate</b> and no court expert was requested. ${S.answered?'With K11 you now have two estimates.':'This is why the second quote (Q2) matters.'} Your §&nbsp;403 request (section VI) matches the winning pattern.</div>
+  </div>
+  <div class="card"><h3>🔁 What the other side will likely cite</h3>
+   <div style="font-size:13px;line-height:1.6">Dr. Brandt & Partner relied on the <b>OLG Stuttgart</b> line in 4 of their 6 comparable briefs (illustrative). It isn't in their current brief yet, so expect it in their next one.<br><br><b>Prepared counter:</b> distinguish on the facts (joint band missing vs. damaged), add one paragraph pre-emptively.</div>
+  </div>
+ </div>
+ <h3 style="font-size:15px;margin:6px 0 10px">Most relevant decisions</h3>
+ ${CASES.map(c=>`<div class="case"><div class="rel">${c.rel}%<small>relevance</small></div><div><div style="display:flex;gap:8px;align-items:center"><b>${c.c}</b><span class="pill ${c.out==='won'?'p-green':'p-red'}">${c.out==='won'?'favours us':'adverse'}</span></div><div style="font-size:13px;margin:5px 0;line-height:1.55">${c.h}</div><div style="font-size:12.5px;color:#4b5565">→ ${c.use}</div></div></div>`).join('')}`;
+
+document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>go(n.dataset.v));
+bindToggle(); render();
+</script>
+</body>
+</html>
