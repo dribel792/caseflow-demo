@@ -149,6 +149,41 @@ del{background:#fde3e3;color:#a32f2f}ins{background:#dff5e8;color:#16794a;text-d
 .mapnode{cursor:pointer}.mapnode:hover rect{filter:brightness(.95)}
 .insight{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f2f5;font-size:13.5px;line-height:1.5}
 .insight:last-child{border:0}
+/* v2: Fußnoten (Rechtsprechung) */
+.fn{font-family:Inter,sans-serif;font-size:10.5px;font-weight:700;color:#2552b5;vertical-align:super;line-height:0;cursor:pointer;padding:0 1px;border-radius:3px}
+.fn:hover{background:#dce8fb}
+.fnlist{border-top:1px solid var(--line);margin-top:22px;padding-top:10px;font-family:Inter,sans-serif;font-size:12px;color:#4b5565;line-height:1.5}
+.fnlist div{display:flex;gap:6px;margin:3px 0;cursor:pointer}.fnlist div:hover{color:#2552b5}
+.fnlist b{color:#2552b5;min-width:16px}
+#fntip{position:fixed;z-index:70;max-width:380px;background:#0f1b2d;color:#e9eef6;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.5;box-shadow:0 6px 24px rgba(15,27,45,.3);pointer-events:none;display:none;font-family:Inter,sans-serif}
+#fntip b{color:#fff}#fntip .h{color:#c9d3e0;margin-top:4px}#fntip .s{color:#8fa0b8;font-size:11px;margin-top:6px;border-top:1px solid #22324b;padding-top:5px}
+/* v2: Quellen-Tags im Entwurf */
+.srct{display:inline-flex;align-items:center;gap:3px;font-family:Inter,sans-serif;font-size:10.5px;font-weight:600;color:#56657a;background:#f1f4f8;border:1px solid #dfe5ee;border-radius:4px;padding:0 6px;margin-left:4px;cursor:pointer;white-space:nowrap;vertical-align:1px}
+.srct:hover{background:#e6ecf4;color:#2552b5}
+.limit{display:inline-flex;align-items:center;gap:6px;background:#e3f6ec;color:#16794a;border:1px solid #bfe6cf;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
+details.anti{max-width:840px;margin-top:16px;border:1px dashed #c98a06;background:#fffaf0;border-radius:10px;padding:0}
+details.anti summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:13.5px;color:#7a5600;list-style:none}
+details.anti summary::-webkit-details-marker{display:none}
+details.anti summary:before{content:'▸ ';}details.anti[open] summary:before{content:'▾ '}
+details.anti .body{padding:0 16px 12px;font-size:13px;line-height:1.55}
+details.anti .it{border-top:1px solid #f0e2bd;padding:9px 0}
+.outside{max-width:840px;margin-top:14px}
+.doctabs{display:flex;gap:6px;margin-bottom:12px}
+/* v2: Seitenwahl */
+.sidesw{display:flex;background:#0b1524;border-radius:8px;padding:3px;margin:4px 0 6px}
+.sidesw button{flex:1;border:0;background:none;color:#8592a8;font-size:11.5px;font-weight:600;padding:6px 4px;border-radius:6px}
+.sidesw button.on{background:#22385a;color:#fff}
+.sidepill{font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px;text-transform:uppercase;letter-spacing:.04em}
+.sp-b{background:#efe8fd;color:#5b35b5}.sp-v{background:#e3f6ec;color:#16794a}
+/* v2: Vorabprüfung */
+.vp{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:12px;overflow:hidden}
+.vp .top{display:flex;gap:8px;align-items:center;padding:10px 14px;background:#fafbfc;border-bottom:1px solid #f0f2f5;flex-wrap:wrap}
+.vp .txt{padding:12px 16px;font-family:'Source Serif 4',serif;font-size:15px;line-height:1.65}
+.vp .meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #f0f2f5}
+.vp .meta div{padding:8px 14px;font-size:12.5px;border-right:1px solid #f0f2f5}.vp .meta div:last-child{border:0}
+.vp .meta small{display:block;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600;margin-bottom:2px}
+.vp .rw{padding:10px 16px;border-top:1px solid #f0f2f5;font-size:13px;line-height:1.55}
+.chk td{font-size:13px}.chk td:first-child{width:34px;text-align:center}
 </style>
 </head>
 <body>
@@ -173,33 +208,73 @@ del{background:#fde3e3;color:#a32f2f}ins{background:#dff5e8;color:#16794a;text-d
 <div class="cwrap hidden" id="clientApp"></div>
 <div class="modal" id="modal"><div class="sheet"><div class="hd"><b id="mt"></b><span id="ms" style="color:var(--muted);font-size:12px"></span><button class="x" onclick="closeM()">×</button></div><div class="pg" id="mb"></div></div></div>
 <div class="toast" id="toast"></div>
+<div id="fntip"></div>
 
 <script>
-const S={role:'lawyer',case:null,view:'cockpit',answered:false,decided:false,added:new Set(),selSt:null,chatInit:false};
+const S={role:'lawyer',case:null,view:'cockpit',side:'betroffen',cs:{},msgs:{}};
+/* Zustand je Akte (answered/decided/added/selSt gelten für die geöffnete Akte) */
+function CS(){const k=S.case||'_';return S.cs[k]||(S.cs[k]={answered:false,decided:false,added:new Set(),selSt:null,doc:0,vsel:null})}
+['answered','decided','added','selSt'].forEach(p=>Object.defineProperty(S,p,{get(){return CS()[p]},set(v){CS()[p]=v}}));
 const $=s=>document.querySelector(s);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2800)}
 
+/* ================= RECHTSPRECHUNG (nur reale, veröffentlichte Entscheidungen) ================= */
+const RS={
+ vdb13:{g:'BGH',d:'17.12.2013',az:'VI ZR 211/12',h:'Zulässige Verdachtsberichterstattung setzt u. a. einen Mindestbestand an Beweistatsachen, sorgfältige Recherche, keine Vorverurteilung und die vorherige Gelegenheit des Betroffenen zur Stellungnahme voraus.',q:'Urteil · Volltext frei abrufbar (bundesgerichtshof.de)'},
+ sta16:{g:'BGH',d:'16.02.2016',az:'VI ZR 367/15',h:'Amtliche Mitteilungen der Staatsanwaltschaft genießen gesteigertes Vertrauen; die Presse muss aber eigenständig prüfen, ob die identifizierende Berichterstattung zulässig ist.',q:'Urteil · Volltext frei abrufbar (bundesgerichtshof.de)'},
+ nach14:{g:'BGH',d:'18.11.2014',az:'VI ZR 76/14',h:'War die Verdachtsberichterstattung bei Veröffentlichung zulässig und wird der Verdacht später ausgeräumt, kann der Betroffene keine Berichtigung, sondern allenfalls einen Nachtrag verlangen.',q:'Urteil · Volltext frei abrufbar (bundesgerichtshof.de)'},
+ stolpe:{g:'BVerfG',d:'25.10.2005',az:'1 BvR 1696/98',h:'„Stolpe“: Bei mehrdeutigen Äußerungen sind im Rahmen des Unterlassungsanspruchs auch persönlichkeitsverletzende Deutungsvarianten zugrunde zu legen; der Äußernde kann sich künftig eindeutig ausdrücken.',q:'Beschluss · BVerfGE 114, 339'},
+ gd07:{g:'BVerfG',d:'19.12.2007',az:'1 BvR 967/05',h:'Gegendarstellung gegen eine verdeckte Aussage nur, wenn sie sich dem Leser als unabweisliche Schlussfolgerung aufdrängt; eine bloß „nicht fernliegende Deutung“ genügt nicht (§ 11 HmbPresseG).',q:'Kammerbeschluss · bundesverfassungsgericht.de'},
+ gd16:{g:'BVerfG',d:'21.12.2016',az:'1 BvR 1081/15',h:'Die Verurteilung zum Abdruck einer Gegendarstellung gegen eine (ironische) Meinungsäußerung verletzt die Pressefreiheit; Gegendarstellungen sind nur gegen Tatsachenbehauptungen zulässig.',q:'Kammerbeschluss · bundesverfassungsgericht.de'},
+ frage91:{g:'BVerfG',d:'09.10.1991',az:'1 BvR 221/90',h:'Fragen sind gesondert einzuordnen: Echte Fragen sind keine Tatsachenbehauptungen; bei ehrbeeinträchtigenden Fragen ist zwischen Meinungsfreiheit und Persönlichkeitsschutz abzuwägen.',q:'Beschluss · BVerfGE 85, 23'},
+ bayer91:{g:'BVerfG',d:'09.10.1991',az:'1 BvR 1555/88',h:'„Bayer-Aktionäre“: Kritik an Unternehmen ist von der Meinungsfreiheit geschützt; die Sorgfaltsanforderungen an Tatsachenbehauptungen dürfen nicht so hoch angesetzt werden, dass der Kommunikationsprozess leidet.',q:'Beschluss · BVerfGE 85, 1'},
+ npd82:{g:'BVerfG',d:'22.06.1982',az:'1 BvR 1376/79',h:'Abgrenzung von Tatsachenbehauptung (dem Beweis zugänglich) und Meinungsäußerung (Element der Stellungnahme); erwiesen oder bewusst unwahre Tatsachenbehauptungen sind nicht geschützt.',q:'Beschluss · BVerfGE 61, 1'},
+ schmaeh20:{g:'BVerfG',d:'19.05.2020',az:'1 BvR 2397/19',h:'Schmähkritik ist eng auszulegen: Sie liegt nur vor, wenn die Äußerung keinen Sachbezug mehr hat und allein der Herabsetzung der Person dient.',q:'Kammerbeschluss · bundesverfassungsgericht.de'},
+ stall18:{g:'BGH',d:'10.04.2018',az:'VI ZR 396/16',h:'Die Verbreitung rechtswidrig erlangter Aufnahmen kann zulässig sein, wenn das öffentliche Informationsinteresse überwiegt (hier: Missstände in der Tierhaltung).',q:'Urteil · Volltext frei abrufbar (bundesgerichtshof.de)'},
+ wallraff84:{g:'BVerfG',d:'25.01.1984',az:'1 BvR 272/81',h:'„Wallraff“: Die Pressefreiheit schützt die Vertraulichkeit der Redaktionsarbeit; die Veröffentlichung rechtswidrig beschaffter Informationen ist nur bei eindeutigem Überwiegen des Informationsinteresses zulässig.',q:'Beschluss · BVerfGE 66, 116'},
+};
+const RSNOTE='Reale Entscheidung. Kernaussage für die Demo verkürzt, vor Verwendung im Original prüfen. Im Produkt mit Volltext verlinkt.';
+let FN=[];
+const fnReset=()=>{FN=[]};
+function fn(id){let i=FN.indexOf(id);if(i<0){FN.push(id);i=FN.length-1}return `<sup class="fn" data-rs="${id}" onclick="event.stopPropagation();openRS('${id}')">${i+1}</sup>`}
+const rsShort=r=>`${r.g}, ${r.g==='BGH'?'Urt.':'Beschl.'} v. ${r.d} – ${r.az}`;
+function fnList(){if(!FN.length)return '';const h=`<div class="fnlist"><div style="cursor:default;font-weight:700;color:var(--muted);font-size:11px;letter-spacing:.05em">FUSSNOTEN · RECHTSPRECHUNG</div>${FN.map((id,i)=>`<div onclick="openRS('${id}')"><b>${i+1}</b><span>${rsShort(RS[id])}, ${RS[id].q.split(' · ')[1]||''}. ${RS[id].h}</span></div>`).join('')}</div>`;return h}
+function openRS(id){const r=RS[id];$('#mt').textContent=rsShort(r);$('#ms').textContent=r.q;$('#mb').innerHTML=`<p><b>Gericht:</b> ${r.g}<br><b>Datum:</b> ${r.d}<br><b>Aktenzeichen:</b> ${r.az}<br><b>Fundstelle:</b> ${r.q}</p><p><b>Kernaussage:</b> ${r.h}</p><p style="font-family:Inter;font-size:12px;color:#888;margin-top:16px">${RSNOTE}</p>`;$('#modal').classList.add('show')}
+document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('.fn');const tip=$('#fntip');if(!t){tip.style.display='none';return}const r=RS[t.dataset.rs];tip.innerHTML=`<b>${r.g} · ${r.d}</b><br>Az. ${r.az}<div class="h">${r.h}</div><div class="s">${r.q}<br>${RSNOTE}</div>`;tip.style.display='block';const b=t.getBoundingClientRect();const w=380;let x=Math.min(b.left,window.innerWidth-w-12);tip.style.left=Math.max(8,x)+'px';tip.style.top=(b.bottom+8+tip.offsetHeight>window.innerHeight?b.top-tip.offsetHeight-8:b.bottom+8)+'px'});
+
+/* Quellen-Tag für Entwurfsabsätze: [['ASt4','S. 6–9'],['BES']] */
+function srcTag(list){return list.map(([k,p])=>{const e=findEx(k);const bl=e&&e.bl?` · Bl. ${e.bl} d.A.`:'';return `<span class="srct" title="Fundstelle in der Akte" onclick="event.stopPropagation();openEx('${k}','${p||''}')">📁 ${e&&e.ak?e.ak:(/^(ASt|AG|B)\d/.test(k)?'Anlage ':'')+lab(k)}${p?', '+p:''}${bl}</span>`}).join('')}
+const P_=(txt,src,cls)=>`<p${cls?` class="${cls}"`:''}>${txt} ${srcTag(src)}</p>`;
+
 /* ================= DATEN ================= */
 const EX={
- ART:{t:'Artikel rheinblick.de – Erstfassung (archiviert)',d:'04.12.2026, 06:30',p:3,src:'Monitoring-Archiv'},
- ASt1:{t:'Screenshot Erstfassung, 06:41 Uhr',d:'04.12.2026',p:3,src:'Monitoring-Archiv'},
- ASt2:{t:'Versionsvergleich v1 ↔ v2 (Überschrift geändert)',d:'05.12.2026',p:2,src:'Monitoring-Archiv'},
- ASt3:{t:'Eidesstattliche Versicherung Dr. Albers',d:'10.12.2026',p:4,src:'KI-Entwurf, von Mandantin unterzeichnet'},
- ASt4:{t:'Datenraum-Protokoll Series B',d:'02.02.–14.03.2026',p:18,src:'Mandantin'},
- ASt5:{t:'Jahresabschluss 2025 Voltaro GmbH',d:'30.06.2026',p:42,src:'Mandantin'},
- ASt6:{t:'Auskunft StA Köln: kein Ermittlungsverfahren',d:'09.12.2026',p:1,src:'Kanzlei'},
- ASt7:{t:'Abmahnung und Zurückweisung',d:'07./09.12.2026',p:6,src:'Kanzlei'},
- WS:{t:'[Gegenseite] Widerspruch mit Begründung',d:'28.12.2026',p:22,src:'beA'},
- AG2:{t:'[Gegenseite] Anfrage-E-Mail an Mandantin',d:'03.12.2026, 22:14',p:1,src:'beA'},
- AG4:{t:'[Gegenseite] Screenshot Artikel (spätere Fassung)',d:'undatiert',p:2,src:'beA'},
- AG5:{t:'[Gegenseite] Eidesstattl. Versicherung Redakteur Morawe',d:'22.12.2026',p:3,src:'beA'},
+ ART:{t:'Artikel rheinblick.de – Erstfassung (archiviert)',d:'04.12.2026, 06:30',p:3,src:'Monitoring-Archiv',bl:'20–22'},
+ ASt1:{t:'Screenshot Erstfassung, 06:41 Uhr',d:'04.12.2026',p:3,src:'Monitoring-Archiv',bl:'23–25'},
+ ASt2:{t:'Versionsvergleich v1 ↔ v2 (Überschrift geändert)',d:'05.12.2026',p:2,src:'Monitoring-Archiv',bl:'26–27'},
+ ASt3:{t:'Eidesstattliche Versicherung Dr. Albers',d:'10.12.2026',p:4,src:'KI-Entwurf, von Mandantin unterzeichnet',bl:'28–31'},
+ ASt4:{t:'Datenraum-Protokoll Series B',d:'02.02.–14.03.2026',p:18,src:'Mandantin',bl:'32–49'},
+ ASt5:{t:'Jahresabschluss 2025 Voltaro GmbH',d:'30.06.2026',p:42,src:'Mandantin',bl:'50–91'},
+ ASt6:{t:'Auskunft StA Köln: kein Ermittlungsverfahren',d:'09.12.2026',p:1,src:'Kanzlei',bl:'92'},
+ ASt7:{t:'Abmahnung und Zurückweisung',d:'07./09.12.2026',p:6,src:'Kanzlei',bl:'93–98'},
+ WS:{t:'[Gegenseite] Widerspruch mit Begründung',d:'28.12.2026',p:22,src:'beA',bl:'121–142'},
+ AG2:{t:'[Gegenseite] Anfrage-E-Mail an Mandantin',d:'03.12.2026, 22:14',p:1,src:'beA',bl:'144'},
+ AG4:{t:'[Gegenseite] Screenshot Artikel (spätere Fassung)',d:'undatiert',p:2,src:'beA',bl:'147–148'},
+ AG5:{t:'[Gegenseite] Eidesstattl. Versicherung Redakteur Morawe',d:'22.12.2026',p:3,src:'beA',bl:'149–151'},
 };
 const NEWEX={
- ASt8:{t:'E-Mail Brightwater Capital: keine Strafanzeige erstattet',d:'29.12.2026',p:1,src:'Mandanten-App · NEU'},
- ASt9:{t:'Screenshot Posteingang (Eingang 22:14, geöffnet 07:52)',d:'04.12.2026',p:1,src:'Mandanten-App · NEU'},
- ASt10:{t:'Auswertung Lieferzeiten Q3/2026',d:'29.12.2026',p:3,src:'Mandanten-App · NEU'},
+ ASt8:{t:'E-Mail Brightwater Capital: keine Strafanzeige erstattet',d:'29.12.2026',p:1,src:'Mandanten-App · NEU',bl:'160'},
+ ASt9:{t:'Screenshot Posteingang (Eingang 22:14, geöffnet 07:52)',d:'04.12.2026',p:1,src:'Mandanten-App · NEU',bl:'161'},
+ ASt10:{t:'Auswertung Lieferzeiten Q3/2026',d:'29.12.2026',p:3,src:'Mandanten-App · NEU',bl:'162–164'},
 };
-const lab=k=>k==='WS'?'Widerspruch':k==='ART'?'Artikel':k.replace(/^(ASt|AG)(\d+)$/,'$1 $2');
+/* Akteninhalt ohne Anlagennummer (Gerichtsakte) */
+const DA={
+ ANT:{t:'Antragsschrift vom 10.12.2026',d:'10.12.2026',p:18,src:'Gerichtsakte',bl:'1–19',ak:'Antragsschrift'},
+ BES:{t:'Beschluss LG Hamburg (einstweilige Verfügung)',d:'18.12.2026',p:4,src:'Gerichtsakte',bl:'101–104',ak:'Beschluss v. 18.12.'},
+ ZU:{t:'Zustellungsnachweis Gerichtsvollzieher',d:'21.12.2026',p:1,src:'Gerichtsakte',bl:'110',ak:'Zustellung'},
+};
+const LABX={WS:'Widerspruch',ART:'Artikel',ABM:'Abmahnung',GD:'Gegendarstellungsverlangen',MS:'Manuskript',PM:'Pressemitteilung StA'};
+const lab=k=>LABX[k]||k.replace(/^(ASt|AG|B)(\d+)$/,'$1 $2');
+function findEx(k){const c=P[S.case];if(c){return (c.ex&&c.ex[k])||(c.newex&&c.newex[k])||(c.da&&c.da[k])}return EX[k]||NEWEX[k]||DA[k]}
 const cite=(k,p)=>`<span class="cite" onclick="event.stopPropagation();openEx('${k}','${p||''}')">📎 ${lab(k)}${p?' · '+p:''}</span>`;
 
 const KIND={
@@ -223,7 +298,7 @@ const STM=()=>[
   ana:'Teilweise wahr: Es gab Verzögerungen in Q3. Auf <b>KI-Empfehlung nicht beantragt</b>, um ein Teilunterliegen und eine Kostenquote zu vermeiden.'+(S.answered?' Die Auswertung bestätigt: 8 % der Bestellungen, im Schnitt 6 Wochen Verzögerung. Die Entscheidung war richtig.':''),
   ev:S.answered?[['ASt10','S. 1–3','8 % der Bestellungen, Ø 6 Wochen, alle bis Okt. geliefert']]:[]},
  {n:5,k:'meinung',antrag:false,t:'Insider-Zitat: „skrupellose Blenderin“',
-  ana:'Werturteil eines Dritten mit Sachbezug. Die Schwelle zur Schmähkritik ist nach der Rechtsprechung voraussichtlich nicht erreicht. <b>Angriff nicht empfohlen</b> (geringe Erfolgsaussicht).',ev:[]},
+  ana:'Werturteil eines Dritten mit Sachbezug. Die Schwelle zur Schmähkritik wird eng gezogen'+fn('schmaeh20')+' und dürfte nicht erreicht sein. <b>Angriff nicht empfohlen</b> (geringe Erfolgsaussicht).',ev:[]},
  {n:6,k:'verdacht',antrag:true,t:'„Albers soll zudem Firmengelder für private Zwecke genutzt haben, u. a. für eine Ferienimmobilie auf Mallorca.“',
   ana:'Verdachtsäußerung („soll“). Die Voraussetzungen zulässiger Verdachtsberichterstattung fehlen: kein Mindestbestand an Beweistatsachen (eine anonyme Quelle) und keine ausreichende Anhörung (Anfrage um 22:14 Uhr, Veröffentlichung 8 Std. später). Die Mandantin besitzt keine Immobilie auf Mallorca.',
   ev:[['AG2','','Anfrage Do. 22:14 Uhr mit Frist „bis morgen früh“'],['ASt3','Rn. 9','Keine Immobilie auf Mallorca'],...(S.answered?[['ASt9','','E-Mail erst um 07:52 geöffnet, Artikel seit 06:30 online']]:[])]},
@@ -233,17 +308,17 @@ const ws=(n)=>`<span class="st ${KIND[STM().find(s=>s.n===n).k][0]} ${S.selSt===
 const we=n=>`<span class="stn">${n}</span></span>`;
 
 const WSP=[
- {id:'w1',sev:'high',type:'Widerspruch zur eigenen Anlage',t:'„Ausreichende Gelegenheit zur Stellungnahme“, doch die eigene Anlage AG 2 zeigt eine Anfrage um 22:14 Uhr',d:'Der Widerspruch (S. 7) behauptet eine angemessene Anhörung. Die Anfrage ging laut der eigenen Anlage AG 2 am Donnerstag um 22:14 Uhr ein, mit der Frist „bis morgen früh“. Der Artikel erschien Freitag um 06:30 Uhr, nach 8 Stunden über Nacht. Der Satz im Artikel „Eine Anfrage ließ das Unternehmen unbeantwortet“ ist damit irreführend.',c:[['WS','S. 7'],['AG2'],['ART']],sec:'IV',txt:'Die Antragsgegnerin hat der Antragstellerin keine ausreichende Gelegenheit zur Stellungnahme gegeben. Ausweislich der eigenen Anlage AG 2 ging die Anfrage am Donnerstag, 03.12.2026, um 22:14 Uhr ein, mit einer Frist „bis morgen früh“. Bereits um 06:30 Uhr wurde der Artikel veröffentlicht. Eine Anhörungsfrist von acht Nachtstunden genügt den Anforderungen an eine zulässige Verdachtsberichterstattung offenkundig nicht.'},
- {id:'w2',sev:'high',type:'Stille Änderung des Artikels',t:'Das Fragezeichen in der Überschrift wurde erst am 05.12. eingefügt, und AG 4 zeigt die spätere Fassung',d:'Der Widerspruch (S. 11) argumentiert, die Überschrift sei als Frage („täuschte?“) formuliert und damit keine Tatsachenbehauptung. Das Monitoring-Archiv zeigt: Die Erstfassung vom 04.12., 06:30 Uhr, hatte <b>kein Fragezeichen</b>. Es wurde am 05.12. um 16:03 Uhr nach Eingang unserer Anfrage stillschweigend ergänzt. Die gegnerische Anlage AG 4 zeigt die spätere Fassung.',c:[['WS','S. 11'],['ASt1'],['ASt2'],['AG4']],sec:'V',txt:'Soweit die Antragsgegnerin vorträgt, die Überschrift sei als Frage formuliert, ist dies unzutreffend. Die Erstfassung vom 04.12.2026, 06:30 Uhr, enthielt kein Fragezeichen (Anlage ASt 1). Dieses wurde erst am 05.12.2026 um 16:03 Uhr nachträglich und ohne Kennzeichnung eingefügt (Anlage ASt 2). Die von der Antragsgegnerin vorgelegte Anlage AG 4 gibt die spätere Fassung wieder. Maßgeblich ist die ursprüngliche Veröffentlichung.'},
- {id:'w3',sev:'high',type:'Widersprüchlicher Vortrag',t:'Der Widerspruch spricht von „mehreren Quellen“, der Artikel von „einem Insider“',d:'Der Widerspruch (S. 9) beruft sich auf „mehrere, voneinander unabhängige Quellen“. Der Artikel selbst nennt nur „einen Insider“, und die eidesstattliche Versicherung des Redakteurs (AG 5) erwähnt ebenfalls nur eine Quelle. Ein Mindestbestand an Beweistatsachen ist nicht dargetan.',c:[['WS','S. 9'],['ART'],['AG5','Rn. 3']],sec:'IV',txt:'Auch der erforderliche Mindestbestand an Beweistatsachen fehlt. Der Vortrag der Antragsgegnerin ist insoweit widersprüchlich: Während im Widerspruch von „mehreren, voneinander unabhängigen Quellen“ die Rede ist (S. 9), stützt sich der Artikel ausdrücklich auf „einen Insider“, und auch die eidesstattliche Versicherung des Redakteurs Morawe (Anlage AG 5, Rn. 3) benennt lediglich eine einzige, anonyme Quelle.'},
+ {id:'w1',sev:'high',type:'Widerspruch zur eigenen Anlage',t:'„Ausreichende Gelegenheit zur Stellungnahme“, doch die eigene Anlage AG 2 zeigt eine Anfrage um 22:14 Uhr',d:'Der Widerspruch (S. 7) behauptet eine angemessene Anhörung. Die Anfrage ging laut der eigenen Anlage AG 2 am Donnerstag um 22:14 Uhr ein, mit der Frist „bis morgen früh“. Der Artikel erschien Freitag um 06:30 Uhr, nach 8 Stunden über Nacht. Der Satz im Artikel „Eine Anfrage ließ das Unternehmen unbeantwortet“ ist damit irreführend.',c:[['WS','S. 7'],['AG2'],['ART']],sec:'IV',txt:'Die Antragsgegnerin hat der Antragstellerin keine ausreichende Gelegenheit zur Stellungnahme gegeben. Ausweislich der eigenen Anlage AG 2 ging die Anfrage am Donnerstag, 03.12.2026, um 22:14 Uhr ein, mit einer Frist „bis morgen früh“. Bereits um 06:30 Uhr wurde der Artikel veröffentlicht. Eine Anhörungsfrist von acht Nachtstunden genügt den Anforderungen an eine zulässige Verdachtsberichterstattung[[fn:vdb13]] nicht.'},
+ {id:'w2',sev:'high',type:'Stille Änderung des Artikels',t:'Das Fragezeichen in der Überschrift wurde erst am 05.12. eingefügt, und AG 4 zeigt die spätere Fassung',d:'Der Widerspruch (S. 11) argumentiert, die Überschrift sei als Frage („täuschte?“) formuliert und damit keine Tatsachenbehauptung. Das Monitoring-Archiv zeigt: Die Erstfassung vom 04.12., 06:30 Uhr, hatte <b>kein Fragezeichen</b>. Es wurde am 05.12. um 16:03 Uhr nach Eingang unserer Anfrage stillschweigend ergänzt. Die gegnerische Anlage AG 4 zeigt die spätere Fassung.',c:[['WS','S. 11'],['ASt1'],['ASt2'],['AG4']],sec:'V',txt:'Soweit die Antragsgegnerin vorträgt, die Überschrift sei als Frage formuliert[[fn:frage91]], ist dies unzutreffend. Die Erstfassung vom 04.12.2026, 06:30 Uhr, enthielt kein Fragezeichen (Anlage ASt 1). Dieses wurde erst am 05.12.2026 um 16:03 Uhr nachträglich und ohne Kennzeichnung eingefügt (Anlage ASt 2). Die von der Antragsgegnerin vorgelegte Anlage AG 4 gibt die spätere Fassung wieder. Maßgeblich ist die ursprüngliche Veröffentlichung.'},
+ {id:'w3',sev:'high',type:'Widersprüchlicher Vortrag',t:'Der Widerspruch spricht von „mehreren Quellen“, der Artikel von „einem Insider“',d:'Der Widerspruch (S. 9) beruft sich auf „mehrere, voneinander unabhängige Quellen“. Der Artikel selbst nennt nur „einen Insider“, und die eidesstattliche Versicherung des Redakteurs (AG 5) erwähnt ebenfalls nur eine Quelle. Ein Mindestbestand an Beweistatsachen ist nicht dargetan.',c:[['WS','S. 9'],['ART'],['AG5','Rn. 3']],sec:'IV',txt:'Auch der erforderliche Mindestbestand an Beweistatsachen[[fn:vdb13]] fehlt. Der Vortrag der Antragsgegnerin ist insoweit widersprüchlich: Während im Widerspruch von „mehreren, voneinander unabhängigen Quellen“ die Rede ist (S. 9), stützt sich der Artikel ausdrücklich auf „einen Insider“, und auch die eidesstattliche Versicherung des Redakteurs Morawe (Anlage AG 5, Rn. 3) benennt lediglich eine einzige, anonyme Quelle.'},
  {id:'w4',sev:'med',type:'Dringlichkeit',t:'Die angebliche frühere Kenntnis im November bezieht sich auf Gerüchte, nicht auf die Äußerungen',d:'Der Widerspruch (S. 3) meint, die Mandantin habe schon im November von „Gerüchten“ auf LinkedIn gewusst. Die konkreten Äußerungen existierten aber erst ab dem 04.12. Kenntnis 04.12., Antrag 10.12.: 6 Tage.',c:[['WS','S. 3'],['ASt3','Rn. 2']],sec:'I',txt:'Der Einwand fehlender Dringlichkeit verfängt nicht. Maßgeblich ist die Kenntnis von der konkreten Verletzungshandlung, nicht von vagen Gerüchten. Die angegriffenen Äußerungen wurden erstmals am 04.12.2026 veröffentlicht; der Antrag folgte bereits am 10.12.2026.'},
- {id:'w5',sev:'med',type:'Rechtsfehler',t:'§ 193 StGB (berechtigte Interessen) schützt keine bewusst unwahren Tatsachenbehauptungen',d:'Der Widerspruch (S. 15) beruft sich auf die Wahrnehmung berechtigter Interessen. An der Verbreitung unwahrer Tatsachenbehauptungen besteht nach ständiger Rechtsprechung kein schutzwürdiges Interesse, und für die Verdachtsäußerung fehlen die Sorgfaltsvoraussetzungen.',c:[['WS','S. 15']],sec:'II',txt:'Auf die Wahrnehmung berechtigter Interessen kann sich die Antragsgegnerin nicht berufen. An der Aufrechterhaltung und Weiterverbreitung unwahrer Tatsachenbehauptungen besteht kein schützenswertes Interesse.'},
+ {id:'w5',sev:'med',type:'Rechtsfehler',t:'§ 193 StGB (berechtigte Interessen) schützt keine bewusst unwahren Tatsachenbehauptungen',d:'Der Widerspruch (S. 15) beruft sich auf die Wahrnehmung berechtigter Interessen. An der Verbreitung unwahrer Tatsachenbehauptungen besteht nach ständiger Rechtsprechung kein schutzwürdiges Interesse, und für die Verdachtsäußerung fehlen die Sorgfaltsvoraussetzungen.',c:[['WS','S. 15']],sec:'II',txt:'Auf die Wahrnehmung berechtigter Interessen kann sich die Antragsgegnerin nicht berufen. An der Aufrechterhaltung und Weiterverbreitung unwahrer Tatsachenbehauptungen besteht kein schützenswertes Interesse[[fn:npd82]].'},
 ];
 const RED=()=>[
  {t:'Strafanzeige eines Investors (Widerspruch S. 13)',d:S.answered?'Ausgeräumt: Investor Brightwater bestätigt schriftlich, keine Anzeige erstattet zu haben (ASt 8).':'Wenn eine Anzeige existiert, könnte „prüft“ als wahr gelten. Rückfrage an die Mandantin läuft (Frage 1).',st:S.answered?'ok':'open'},
  {t:'Vollziehungsfrist § 929 Abs. 2 ZPO',d:'Zustellung im Parteibetrieb am 21.12.2026 erfolgt (Beschluss 18.12.). Frist gewahrt.',st:'ok'},
- {t:'Insider-Zitat „skrupellose Blenderin“ nicht angegriffen',d:'Bewusst nicht beantragt. Die Gegenseite könnte es aufgreifen, um das Gesamtbild zu stützen. Ein Satz zur Einordnung ist empfohlen.',st:'weak'},
- {t:'Kerngleicher Verstoß vom 27.12. (Facebook-Teaser)',d:'Ein Ordnungsmittelantrag (§ 890 ZPO) erhöht den Druck vor der Verhandlung. Entscheidung durch den Anwalt.',st:'legal'},
+ {t:'Insider-Zitat „skrupellose Blenderin“ nicht angegriffen',d:'Bewusst nicht beantragt und nicht Teil des Streitstands. Ob die Gegenseite es aufgreift, ist offen. Deshalb steht es nicht im Entwurf, sondern im Panel „Mögliche Einwände der Gegenseite“.',st:'weak'},
+ {t:'Kerngleicher Verstoß vom 27.12. (Facebook-Teaser)',d:'Nicht Gegenstand des Widerspruchsverfahrens. Ein Ordnungsmittelantrag (§ 890 ZPO) wäre ein gesonderter Schriftsatz. Entscheidung durch den Anwalt.',st:'legal'},
 ];
 const RSP={ok:'<span class="pill p-green">✓ Abgesichert</span>',open:'<span class="pill p-blue">● Rückfrage läuft</span>',weak:'<span class="pill p-amber">▲ Beachten</span>',legal:'<span class="pill p-purple">◆ Ihre Entscheidung</span>'};
 
@@ -274,20 +349,28 @@ const OTHER={
 
 /* ================= SIDEBAR ================= */
 function side(){
+ const ver=S.side==='verlag';
  let h=`<div class="logo" onclick="openCockpit()"><span class="dot"></span>Caseflow</div><div class="wn">Arbeitstitel · Demo</div>
+ <div class="sidesw"><button class="${ver?'':'on'}" onclick="setSide('betroffen')">Betroffenenseite</button><button class="${ver?'on':''}" onclick="setSide('verlag')">Verlagsseite</button></div>
  <div class="nav ${S.view==='cockpit'?'active':''}" onclick="openCockpit()">🏠 Kanzlei-Cockpit</div>
- <h6>Akten</h6>
- <div class="nav ${S.case==='albers'?'active':''}" onclick="openCase('albers')">📰 Albers ./. Rheinblick <span class="badge">!</span></div>
- ${Object.entries(OTHER).map(([k,o])=>`<div class="nav ${S.case===k?'active':''}" onclick="openCase('${k}')">${{vogt:'📸',lindt:'🖼️',stadtwerke:'✍️',saal:'🛡️'}[k]} ${o.t.split(' ./. ')[0]}</div>`).join('')}`;
+ <h6>Akten · ${ver?'Mandant = Verlag/Redaktion':'Mandant = Betroffene/r'}</h6>`;
+ if(!ver){h+=`<div class="nav ${S.case==='albers'?'active':''}" onclick="openCase('albers')">📰 Albers ./. Rheinblick <span class="badge">!</span></div>
+ ${Object.entries(OTHER).map(([k,o])=>`<div class="nav ${S.case===k?'active':''}" onclick="openCase('${k}')">${{vogt:'📸',lindt:'🖼️',stadtwerke:'✍️',saal:'🛡️'}[k]} ${o.t.split(' ./. ')[0]}</div>`).join('')}`}
+ else{h+=Object.entries(P).map(([k,c])=>`<div class="nav ${S.case===k?'active':''}" onclick="openCase('${k}')">${c.icon} ${c.short}${c.badge?`<span class="badge">${c.badge}</span>`:''}</div>`).join('')}
  if(S.case==='albers'){
   const open=5-[...S.added].length;
   h+=`<h6>Akte Albers</h6><div class="case-mini"><b>Albers ./. Rheinblick Medien GmbH</b><br>LG Hamburg · 324 O 512/26<br>Einstweilige Verfügung · Äußerungsrecht</div><div style="height:8px"></div>
-  ${[['overview','📋 Übersicht'],['stmt','🔍 Äußerungsanalyse'],['weak','🎯 Schwachstellen Gegenseite',open||'✓'],['map','🧠 Argumentationskarte'],['monitor','📡 Verbreitungs-Monitor',S.decided?'✓':'1'],['timeline','🕑 Zeitstrahl'],['cases','📚 Rechtsprechung'],['evidence','📎 Anlagen',S.answered?15:12,'b'],['questions','💬 Fragen an Mandantin',S.answered?'✓':'3'],['draft','✍️ Schriftsatz-Entwurf']]
-   .map(([v,l,b,c])=>`<div class="nav ${S.view===v?'active':''}" onclick="go('${v}')">${l}${b!==undefined?`<span class="badge ${c||''}" style="${b==='✓'?'background:var(--green)':''}">${b}</span>`:''}</div>`).join('')}`;
+  ${[['overview','📋 Übersicht'],['stmt','🔍 Äußerungsanalyse'],['weak','🎯 Schwachstellen Gegenseite',open||'✓'],['map','🧠 Argumentationskarte'],['monitor','📡 Verbreitungs-Monitor',S.decided?'✓':'1'],['timeline','🕑 Zeitstrahl'],['evidence','📎 Anlagen',S.answered?15:12,'b'],['questions','💬 Fragen an Mandantin',S.answered?'✓':'3'],['draft','✍️ Schriftsatz-Entwurf']]
+   .map(navItem).join('')}`;
  }
- h+=`<div class="foot">RA Dr. Jonas Brenner<br>Brenner &amp; Kollegen · Medienrecht<br><span style="color:#5fd39a">● beA verbunden</span> · <span style="color:#5fd39a">● Monitoring aktiv</span></div>`;
+ if(P[S.case]){const c=P[S.case];
+  h+=`<h6>Akte ${c.short}</h6><div class="case-mini"><b>${c.t}</b><br>${c.mini}</div><div style="height:8px"></div>${c.nav().map(navItem).join('')}`;
+ }
+ h+=`<div class="foot">RA Dr. Jonas Brenner<br>Brenner &amp; Kollegen · Medienrecht<br><span style="color:#5fd39a">● beA verbunden</span> · <span style="color:#5fd39a">● Monitoring aktiv</span><div style="margin-top:6px;font-size:10.5px;color:#6f7d93">Demo · alle Personen, Medien und Unternehmen sind fiktiv</div></div>`;
  $('#side').innerHTML=h;
 }
+const navItem=([v,l,b,c])=>`<div class="nav ${S.view===v?'active':''}" onclick="go('${v}')">${l}${b!==undefined?`<span class="badge ${c||''}" style="${b==='✓'?'background:var(--green)':''}">${b}</span>`:''}</div>`;
+function setSide(sd){S.side=sd;S.case=null;S.view='cockpit';render()}
 
 /* ================= VIEWS ================= */
 const V={};
@@ -328,7 +411,7 @@ V.other=()=>{const o=OTHER[S.case];return `
  <div class="card"><h3>✨ Was die KI in dieser Akte gefunden hat</h3>${o.ins.map(i=>`<div class="insight"><div style="font-size:18px">${i[0]}</div><div>${i[1]}</div></div>`).join('')}</div>
  <div class="banner">Demo-Hinweis: Diese Akte ist zur Illustration verkürzt. Die vollständig klickbare Akte ist <a href="#" onclick="openCase('albers');return false">Albers ./. Rheinblick</a>.</div>`};
 
-V.overview=()=>{const st=STM();return `
+V.overview=()=>{const st=STM();fnReset();return `
  <div class="alert red">⏰ <div><b>Stellungnahme bis 14.01.2027</b> (16 Tage) · Mündliche Verhandlung <b>21.01.2027</b>, LG Hamburg, Pressekammer. Entwurf ${S.answered?'<b>fertig zur Prüfung</b>':'zu <b>80 %</b> fertig, 2 Antworten der Mandantin offen'}.</div><div class="spacer"></div><button class="btn sec" onclick="go('draft')">Zum Entwurf →</button></div>
  <div class="alert amber">📡 <div><b>Kerngleicher Verstoß erkannt:</b> Rheinblick-Facebook-Teaser vom 27.12. wiederholt den Täuschungsvorwurf.</div><div class="spacer"></div><button class="btn sec" onclick="go('monitor')">Ansehen →</button></div>
  <div class="grid g4">
@@ -339,11 +422,12 @@ V.overview=()=>{const st=STM();return `
  </div>
  <div class="card"><h3>Verfahrensstand</h3><div class="pipe"><div class="done">Kenntnis<br>04.12.</div><div class="done">Abmahnung<br>07.12.</div><div class="done">Antrag eV<br>10.12.</div><div class="done">eV erlassen<br>18.12.</div><div class="done">Vollzogen<br>21.12.</div><div class="done">Widerspruch<br>28.12.</div><div class="cur">Stellungnahme<br>bis 14.01.</div><div>Verhandlung<br>21.01.</div></div></div>
  <div class="grid g2">
-  <div class="card"><h3>✨ KI-Zusammenfassung</h3><div style="line-height:1.6;font-size:13.5px">
-   rheinblick.de veröffentlichte am 04.12. einen Artikel über unsere Mandantin Dr. Katrin Albers (CEO Voltaro GmbH). Die Pressekammer hat am 18.12. eine einstweilige Verfügung gegen 4 von 7 Äußerungen erlassen. Die Antragsgegnerin hat am 28.12. Widerspruch eingelegt.<br><br>
-   <b>Stärkste Punkte für uns:</b> Das Fragezeichen in der Überschrift wurde nachträglich eingefügt ${cite('ASt2')}, und die Anhörung bestand aus 8 Nachtstunden ${cite('AG2')}.<br>
-   <b>Risiko:</b> ${S.answered?'keines offen, die behauptete Strafanzeige ist widerlegt':'die behauptete Strafanzeige eines Investors (Widerspruch S. 13). Rückfrage an die Mandantin läuft'}.<br><br>
-   <a href="#" onclick="go('weak');return false">🎯 5 Schwachstellen im Widerspruch ansehen →</a></div></div>
+  <div class="card"><h3>✨ Sachverhalt und Aktenstand <span class="pill p-grey" style="font-weight:500">aus der Akte erstellt · Fußnoten = Rechtsprechung</span></h3><div style="line-height:1.65;font-size:13.5px">
+   rheinblick.de veröffentlichte am 04.12.2026 um 06:30 Uhr einen Artikel über unsere Mandantin Dr. Katrin Albers (CEO Voltaro GmbH) ${cite('ART')}. Die Anfrage der Redaktion ging am Vorabend um 22:14 Uhr mit Frist „bis morgen früh“ ein ${cite('AG2')}. Die Anforderungen an eine vorherige Gelegenheit zur Stellungnahme bei Verdachtsäußerungen sind in der Rechtsprechung geklärt${fn('vdb13')}.<br><br>
+   Die Überschrift erschien zunächst ohne Fragezeichen ${cite('ASt1')}; das „?“ wurde am 05.12. um 16:03 Uhr ohne Kennzeichnung ergänzt ${cite('ASt2')}. Zur Einordnung von Fragen im Äußerungsrecht${fn('frage91')} kommt es deshalb auf die Erstfassung an.<br><br>
+   Der Verlust von 12,3 Mio. € stand allen neun Investoren im Datenraum zur Verfügung ${cite('ASt4','S. 6–9')}; ein Ermittlungsverfahren existiert nicht ${cite('ASt6')}. Erwiesen unwahre Tatsachenbehauptungen genießen keinen Schutz${fn('npd82')}. Die Pressekammer hat am 18.12. eine einstweilige Verfügung gegen 4 von 7 Äußerungen erlassen ${srcTag([['BES']])}; am 28.12. folgte der Widerspruch ${cite('WS')}.<br><br>
+   <b>Offener Punkt im Streitstand:</b> ${S.answered?'keiner. Die behauptete Strafanzeige ist durch ASt 8 widerlegt '+cite('ASt8'):'die behauptete Strafanzeige eines Investors '+cite('WS','S. 13')+'. Rückfrage an die Mandantin läuft'}.<br><br>
+   <a href="#" onclick="go('weak');return false">🎯 5 Schwachstellen im Widerspruch ansehen →</a>${fnList()}</div></div>
   <div class="card"><h3>Aktivität</h3><div class="feed">
    ${S.answered?'<div><span class="t">soeben</span>✅ Mandantin hat 3 Fragen beantwortet · ASt 8–10 angelegt · Entwurf aktualisiert</div>':''}
    <div><span class="t">28.12.</span>📨 beA: Widerspruch (22 S.) · in 3 Min. analysiert · 3 Fragen an Mandantin vorbereitet</div>
@@ -354,7 +438,7 @@ V.overview=()=>{const st=STM();return `
   </div></div>
  </div>`};
 
-V.stmt=()=>{const st=STM();const sel=S.selSt?st.find(s=>s.n===S.selSt):null;return `
+V.stmt=()=>{fnReset();const st=STM();const sel=S.selSt?st.find(s=>s.n===S.selSt):null;return `
  <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Äußerungsanalyse</div>Jede Aussage des Artikels wurde eingeordnet (Tatsache, Meinung, Verdacht), gegen die Akte geprüft und mit einer Empfehlung versehen, ob sie angegriffen werden soll. Klicken Sie auf eine markierte Passage.</div>
  <div class="legend">${Object.values(KIND).map(k=>`<span class="st ${k[0]}" style="cursor:default">${k[1]}</span>`).join('')}</div>
  <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
@@ -368,18 +452,19 @@ V.stmt=()=>{const st=STM();const sel=S.selSt?st.find(s=>s.n===S.selSt):null;retu
   </div>
   <div class="sticky">${sel?`<div class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="font-size:15px">Äußerung ${sel.n}</b><span class="pill ${KIND[sel.k][2]}">${KIND[sel.k][1]}</span><div class="spacer"></div>${sel.antrag?'<span class="pill p-green">✓ in eV verboten</span>':'<span class="pill p-grey">nicht beantragt</span>'}</div>
     <div class="quote" style="font-family:'Source Serif 4',serif;font-style:italic;margin-bottom:10px">${sel.t}</div>
-    <div class="ai" style="padding:10px 12px;margin-bottom:10px"><div class="lbl">✨ Einordnung</div>${sel.ana}</div>
+    <div class="ai" style="padding:10px 12px;margin-bottom:10px"><div class="lbl">✨ Einordnung</div>${sel.ana}${fnList()}</div>
     ${sel.ev.length?'<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px">BELEGE</div>'+sel.ev.map(e=>`<div style="font-size:13px;margin:5px 0">${cite(e[0],e[1])} ${e[2]}</div>`).join(''):''}</div>`
    :`<div class="card"><h3>Übersicht</h3>${st.map(s=>`<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f0f2f5;cursor:pointer" onclick="selSt(${s.n})"><b style="width:18px">${s.n}</b><span class="pill ${KIND[s.k][2]}">${KIND[s.k][1]}</span><div class="spacer"></div>${s.antrag?'<span class="pill p-green">beantragt</span>':'<span class="pill p-grey">nicht beantragt</span>'}</div>`).join('')}
     <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Antragsstrategie</div>Nur die 4 klar angreifbaren Äußerungen wurden beantragt. Die Äußerungen 4, 5 und 7 hätten ein Teilunterliegen und eine Kostenquote riskiert.</div></div>`}
   </div>
  </div>`};
 
-function extra(sec){return WSP.filter(w=>w.sec===sec&&S.added.has(w.id)).map(w=>`<p class="ws-p">${w.txt} <span class="pill" style="background:#fff0c2;color:#8a6500;font-family:Inter">🎯 aus Schwachstellen-Analyse</span></p>`).join('')}
+const fnTok=t=>t.replace(/\[\[fn:(\w+)\]\]/g,(m,id)=>fn(id));
+function extra(sec){return WSP.filter(w=>w.sec===sec&&S.added.has(w.id)).map(w=>`<p class="ws-p">${fnTok(w.txt)} ${srcTag(w.c)} <span class="pill" style="background:#fff0c2;color:#8a6500;font-family:Inter">🎯 aus Schwachstellen-Analyse</span></p>`).join('')}
 function addWS(id){S.added.add(id);toast('In den Schriftsatz übernommen ✓');render()}
 function addAllWS(){WSP.forEach(w=>S.added.add(w.id));toast('Alle 5 Argumente übernommen');go('draft')}
 V.weak=()=>`
- <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Gegnerische Prüfung des Widerspruchs (28.12.2026, 22 Seiten)</div>Jeder Satz des Widerspruchs wurde auf <b>Widersprüche</b> (auch zu den eigenen Anlagen), <b>Behauptungen ohne Beleg</b>, <b>Rechtsfehler</b> und <b>Abweichungen von archivierten Fassungen</b> geprüft, gegen die Akte, das Monitoring-Archiv und die Rechtsprechung. Zu jedem Fund gibt es einen fertigen Absatz für den Schriftsatz.</div>
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Gegnerische Prüfung des Widerspruchs (28.12.2026, 22 Seiten)</div>Jeder Satz des Widerspruchs wurde auf <b>Widersprüche</b> (auch zu den eigenen Anlagen), <b>Behauptungen ohne Beleg</b>, <b>Rechtsfehler</b> und <b>Abweichungen von archivierten Fassungen</b> geprüft, gegen die Akte, das Monitoring-Archiv und die Rechtsprechung. Zu jedem Fund gibt es einen Absatz, der sich nur auf Widerspruch und Akte stützt.</div>
  <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="font-size:15px">🎯 Schwachstellen im Widerspruch <span style="color:var(--muted);font-weight:400">(${WSP.length})</span></h3><div class="spacer"></div><button class="btn pri" onclick="addAllWS()">Alle in Schriftsatz übernehmen</button></div>
  ${WSP.map(w=>`<div class="wsc"><div style="display:flex;gap:8px;align-items:center"><span class="sev ${w.sev}">${w.sev==='high'?'Hohe Wirkung':'Mittel'}</span><span class="tp">${w.type}</span><div class="spacer"></div>${S.added.has(w.id)?'<span class="pill p-green">✓ im Entwurf</span>':`<button class="btn sec sm" onclick="addWS('${w.id}')">+ In Schriftsatz</button>`}</div><h4>${w.t}</h4><p>${w.d}</p><div style="margin-top:8px">${w.c.map(c=>cite(c[0],c[1])).join(' ')}</div></div>`).join('')}
  <h3 style="font-size:15px;margin:22px 0 10px">🛡️ Belastungstest: Wo sind wir angreifbar?</h3>
@@ -389,7 +474,7 @@ V.monitor=()=>`
  <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Verbreitungs-Monitor</div>Seit dem 04.12. werden Web, Social Media und Suchmaschinen auf die Äußerungen überwacht. Jede Fassung wird mit Zeitstempel archiviert, sodass gerichtsfeste Beweise automatisch entstehen.</div>
  <div class="card"><h3>📡 Fundstellen (9)</h3><table>
   <tr><th>Quelle</th><th>Inhalt</th><th>Datum</th><th>Einordnung</th><th>Aktion</th></tr>
-  <tr><td><b>facebook.com/rheinblick</b></td><td>Teaser: „Voltaro-Chefin: Täuschung der Investoren? Die ganze Geschichte“</td><td>27.12.</td><td><span class="pill p-red">Kerngleicher Verstoß gegen eV</span></td><td>${S.decided?'<span class="pill p-green">✓ im Entwurf</span>':'<button class="btn red sm" onclick="decide()">Ordnungsmittelantrag</button>'}</td></tr>
+  <tr><td><b>facebook.com/rheinblick</b></td><td>Teaser: „Voltaro-Chefin: Täuschung der Investoren? Die ganze Geschichte“</td><td>27.12.</td><td><span class="pill p-red">Kerngleicher Verstoß gegen eV</span></td><td>${S.decided?'<span class="pill p-green">✓ vorgemerkt</span>':'<button class="btn red sm" onclick="decide()">Ordnungsmittelantrag</button>'}</td></tr>
   <tr><td><b>rheinblick.de</b> (Artikel v2)</td><td>Überschrift mit „?“ ergänzt, Text unverändert</td><td>05.12., 16:03</td><td><span class="pill p-amber">Stille Änderung</span></td><td>${cite('ASt2')}</td></tr>
   <tr><td><b>rheinblick.de</b> (Artikel)</td><td>Artikel nach Zustellung der eV entfernt</td><td>21.12.</td><td><span class="pill p-green">✓ Befolgt</span></td><td>—</td></tr>
   <tr><td><b>startupwatch-blog.de</b></td><td>Übernimmt die Äußerungen 1 und 2 wörtlich</td><td>06.12.</td><td><span class="pill p-amber">Weiterverbreitung durch Dritte</span></td><td><button class="btn sec sm" onclick="toast('Demo: Abmahnung gegen startupwatch-blog.de vorbereitet')">Abmahnung</button></td></tr>
@@ -411,22 +496,26 @@ V.timeline=()=>`
   <div class="card"><h3>⚠️ Anhörung</h3><div style="font-size:13px;line-height:1.55">Anfrage Do. 22:14 Uhr, Veröffentlichung Fr. 06:30 Uhr: <b>8 Stunden über Nacht</b>.</div></div>
  </div>`;
 function tlSvg(){
- const X=d=>{const t=new Date(d+'T12:00:00Z');const a=new Date('2026-12-01T00:00:00Z');return 160+(t-a)/864e5*(900/54)};
- const L={M:85,R:200,G:310};
- const ev=[
+ return tlChart({start:'2026-12-01',days:54,lanes:{M:'Mandantin',R:'Rheinblick',G:'Gericht'},ticks:['2026-12-01','2026-12-15','2027-01-01','2027-01-15'],
+  ev:[
   ['2026-12-03','R','Anfrage 22:14','AG2',1,'end'],['2026-12-04','R','Artikel 06:30','ART',0,'middle'],['2026-12-04','M','Kenntnis','ASt3',0],['2026-12-05','R','„?“ ergänzt ⚠','ASt2',2,'start'],
-  ['2026-12-07','M','Abmahnung','ASt7',1],['2026-12-09','R','Zurückweisung','ASt7',1,'start'],['2026-12-10','G','Antrag eV','',0],['2026-12-18','G','eV erlassen','',1],
-  ['2026-12-21','G','Vollziehung','',0],['2026-12-27','R','FB-Teaser ⚠','',0],['2026-12-28','R','Widerspruch','WS',1],
+  ['2026-12-07','M','Abmahnung','ASt7',1],['2026-12-09','R','Zurückweisung','ASt7',1,'start'],['2026-12-10','G','Antrag eV','ANT',0],['2026-12-18','G','eV erlassen','BES',1],
+  ['2026-12-21','G','Vollziehung','ZU',0],['2026-12-27','R','FB-Teaser ⚠','',0],['2026-12-28','R','Widerspruch','WS',1],
   ...(S.answered?[['2026-12-29','M','Antworten (ASt 8–10)','ASt8',2]]:[]),
-  ['2027-01-14','G','Stellungnahme','',2],['2027-01-21','G','Verhandlung','',0],
- ];
+  ['2027-01-14','G','Stellungnahme','',2],['2027-01-21','G','Verhandlung','',0]],
+  bands:[['2026-12-04','2026-12-10','M','#1f9d61','Dringlichkeit: 6 Tage ✓',50],['2026-12-18','2027-01-18','G','#9aa6b8','Vollziehungsfrist 1 Monat, erledigt 21.12. ✓',42]]});
+}
+function tlChart(cfg){
+ const a0=new Date(cfg.start+'T00:00:00Z');const X=d=>{const t=new Date(d+'T12:00:00Z');return 160+(t-a0)/864e5*(900/cfg.days)};
+ const keys=Object.keys(cfg.lanes);const L={};keys.forEach((k,i)=>L[k]=[85,200,310][i]);
  const off=[-16,24,-34];
- const days=['2026-12-01','2026-12-15','2027-01-01','2027-01-15'].map(d=>`<line x1="${X(d)}" y1="30" x2="${X(d)}" y2="372" stroke="#eef1f5"/><text x="${X(d)+4}" y="384" font-size="11" fill="#9aa6b8" font-family="Inter">${d.slice(8)}.${d.slice(5,7)}.</text>`).join('');
- const lanes=Object.entries({M:'Mandantin',R:'Rheinblick',G:'Gericht'}).map(([k,v])=>`<line x1="150" y1="${L[k]}" x2="1085" y2="${L[k]}" stroke="#dfe5ee" stroke-width="2"/><text x="10" y="${L[k]+4}" font-size="12.5" font-weight="600" fill="#1b2430" font-family="Inter">${v}</text>`).join('');
+ const days=cfg.ticks.map(d=>`<line x1="${X(d)}" y1="30" x2="${X(d)}" y2="372" stroke="#eef1f5"/><text x="${X(d)+4}" y="384" font-size="11" fill="#9aa6b8" font-family="Inter">${d.slice(8)}.${d.slice(5,7)}.</text>`).join('');
+ const lanes=Object.entries(cfg.lanes).map(([k,v])=>`<line x1="150" y1="${L[k]}" x2="1085" y2="${L[k]}" stroke="#dfe5ee" stroke-width="2"/><text x="10" y="${L[k]+4}" font-size="12.5" font-weight="600" fill="#1b2430" font-family="Inter">${v}</text>`).join('');
  const band=(a,b,l,col,txt,dy)=>`<rect x="${X(a)}" y="${L[l]-12}" width="${Math.max(6,X(b)-X(a))}" height="24" fill="${col}" opacity=".16" rx="4"/><text x="${(X(a)+X(b))/2}" y="${L[l]+dy}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}" font-family="Inter">${txt}</text>`;
- const bands=band('2026-12-04','2026-12-10','M','#1f9d61','Dringlichkeit: 6 Tage ✓',50)+band('2026-12-18','2027-01-18','G','#9aa6b8','Vollziehungsfrist 1 Monat, erledigt 21.12. ✓',42);
- const dots=ev.map(e=>{const x=X(e[0]),y=L[e[1]],o=off[e[4]];const warn=e[2].includes('⚠');const fut=e[0]>'2026-12-29';return `<g style="cursor:${e[3]?'pointer':'default'}" ${e[3]?`onclick="openEx('${e[3]}')"`:''}><line x1="${x}" y1="${y}" x2="${x}" y2="${y+o+(o<0?4:-10)}" stroke="#c8d2e0"/><circle cx="${x}" cy="${y}" r="6" fill="${warn?'#d64545':fut?'#fff':'#2f6fed'}" stroke="${fut?'#2f6fed':'#fff'}" stroke-width="2"/><text x="${x}" y="${y+o}" text-anchor="${e[5]||'middle'}" font-size="11" font-weight="500" fill="#3a4452" font-family="Inter">${e[2]}</text></g>`}).join('');
- const today=`<line x1="${X('2026-12-29')}" y1="40" x2="${X('2026-12-29')}" y2="345" stroke="#7a4fd6" stroke-dasharray="4 4"/><text x="${X('2026-12-29')+4}" y="46" font-size="11" font-weight="700" fill="#7a4fd6" font-family="Inter">heute</text>`;
+ const bands=(cfg.bands||[]).map(b=>band(...b)).join('');
+ const td=cfg.today||'2026-12-29';
+ const dots=cfg.ev.map(e=>{const x=X(e[0]),y=L[e[1]],o=off[e[4]];const warn=e[2].includes('⚠');const fut=e[0]>td;return `<g style="cursor:${e[3]?'pointer':'default'}" ${e[3]?`onclick="openEx('${e[3]}')"`:''}><line x1="${x}" y1="${y}" x2="${x}" y2="${y+o+(o<0?4:-10)}" stroke="#c8d2e0"/><circle cx="${x}" cy="${y}" r="6" fill="${warn?'#d64545':fut?'#fff':'#2f6fed'}" stroke="${fut?'#2f6fed':'#fff'}" stroke-width="2"/><text x="${x}" y="${y+o}" text-anchor="${e[5]||'middle'}" font-size="11" font-weight="500" fill="#3a4452" font-family="Inter">${e[2]}</text></g>`}).join('');
+ const today=`<line x1="${X(td)}" y1="40" x2="${X(td)}" y2="345" stroke="#7a4fd6" stroke-dasharray="4 4"/><text x="${X(td)+4}" y="46" font-size="11" font-weight="700" fill="#7a4fd6" font-family="Inter">heute</text>`;
  return `<svg viewBox="0 0 1100 392" style="width:100%;height:auto">${days}${lanes}${bands}${today}${dots}</svg>`;
 }
 
@@ -451,33 +540,15 @@ const MN=()=>[
  {id:'f3',x:170,y:560,l:'40 Entlassungen (wahr)',k:'muted',p:'b5',d:STM()[6].ana},
 ];
 const MS={root:['#0f1b2d','#fff'],branch:['#22385a','#fff'],ok:['#e3f6ec','#16794a'],them:['#fde8e8','#a32f2f'],star:['#fff1c2','#7a5600'],open:['#e8f0fe','#2552b5'],legal:['#efe8fd','#5b35b5'],muted:['#eef1f5','#5b6575']};
-V.map=()=>{const n=MN();const by=Object.fromEntries(n.map(x=>[x.id,x]));const w=t=>Math.max(90,t.length*6.5+26);
+const mapNodes=()=>P[S.case]?P[S.case].map():MN();
+V.map=()=>{const n=mapNodes();const by=Object.fromEntries(n.map(x=>[x.id,x]));const w=t=>Math.max(90,t.length*6.5+26);
  const edges=n.filter(x=>x.p).map(x=>{const a=by[x.p];return `<path d="M${a.x},${a.y} C${(a.x+x.x)/2},${a.y} ${(a.x+x.x)/2},${x.y} ${x.x},${x.y}" stroke="${x.k==='branch'?'#9fb0c8':'#cfd8e4'}" stroke-width="${x.k==='branch'?2.5:1.5}" fill="none"/>`}).join('');
  const nodes=n.map(x=>{const [bg,fg]=MS[x.k];const W=w(x.l);const H=x.k==='root'?44:x.k==='branch'?34:28;return `<g class="mapnode" onclick="mapSel('${x.id}')"><rect x="${x.x-W/2}" y="${x.y-H/2}" width="${W}" height="${H}" rx="${H/2}" fill="${bg}" stroke="${x.k==='star'?'#e0a800':'none'}" stroke-width="1.5"/><text x="${x.x}" y="${x.y+4}" text-anchor="middle" font-size="${x.k==='root'?13:12}" font-weight="${['root','branch'].includes(x.k)?700:600}" fill="${fg}" font-family="Inter">${x.l}</text></g>`}).join('');
- return `<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Automatisch aus Akte, Artikel und Widerspruch erstellt</div>Der ganze Fall auf einen Blick: Anspruchsvoraussetzungen, unsere Belege, Einwände der Gegenseite und gefundene Schwachstellen (★). Die Karte aktualisiert sich live. Knoten anklicken.</div>
+ return `<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Automatisch aus der Akte erstellt</div>${P[S.case]?P[S.case].mapIntro:'Der ganze Fall auf einen Blick: Anspruchsvoraussetzungen, unsere Belege, Einwände der Gegenseite und gefundene Schwachstellen (★). Die Karte aktualisiert sich live. Knoten anklicken.'}</div>
  <div class="card" style="padding:8px"><svg viewBox="0 0 1100 650" style="width:100%;height:auto">${edges}${nodes}</svg>
  <div style="display:flex;gap:14px;flex-wrap:wrap;padding:6px 12px 10px;font-size:12px;color:var(--muted)"><span><span class="pill p-green">●</span> belegt</span><span><span class="pill p-red">✗</span> Einwand Gegenseite</span><span><span class="pill p-amber">★</span> Schwachstelle gefunden</span><span><span class="pill p-blue">●</span> offen</span><span><span class="pill p-purple">◆</span> Ihre Entscheidung</span><span><span class="pill p-grey">●</span> nicht beantragt</span></div></div>
  <div class="card" id="mapd"><span style="color:var(--muted)">Knoten auswählen, um Details und Fundstellen zu sehen.</span></div>`};
-function mapSel(id){const x=MN().find(n=>n.id===id);$('#mapd').innerHTML=`<h3>${x.l}</h3><div style="font-size:13.5px;line-height:1.6">${x.d||'Ast: Unterpunkte anklicken.'}</div>`}
-
-const CASESL=[
- {c:'OLG Hamburg, Urt. v. 12.09.2023 – 7 U 41/23',rel:93,out:'pro',h:'Eine Anhörungsfrist von wenigen Stunden über Nacht genügt bei schwerwiegenden Vorwürfen nicht. Die Verdachtsberichterstattung ist unzulässig.',use:'Kernargument zur Anhörung (Abschnitt IV).'},
- {c:'LG Hamburg, Urt. v. 03.05.2024 – 324 O 118/24',rel:89,out:'pro',h:'Ein nachträglich eingefügtes Fragezeichen ändert nichts an der Einordnung der ursprünglichen Überschrift als Tatsachenbehauptung.',use:'Gleiche Kammer! Stützt Abschnitt V.'},
- {c:'Ständige BGH-Rechtsprechung zur Verdachtsberichterstattung',rel:87,out:'pro',h:'Voraussetzungen: Mindestbestand an Beweistatsachen, öffentliches Informationsinteresse, keine Vorverurteilung, vorherige Stellungnahme des Betroffenen.',use:'Prüfungsmaßstab für Äußerung 6.'},
- {c:'OLG Köln, Urt. v. 21.11.2022 – 15 U 203/22',rel:72,out:'contra',h:'Die Wiedergabe eines abwertenden Insider-Zitats ist als Meinungsäußerung zulässig, wenn ein Sachbezug besteht.',use:'⚠ <b>Gegenseite wird das zitieren.</b> Unproblematisch, weil wir das Zitat bewusst nicht angegriffen haben. Das sollten wir aktiv so darstellen.'},
-];
-V.cases=()=>`
- <div class="banner">⚠ <b>Demo-Daten:</b> Alle Entscheidungen, Aktenzeichen und Statistiken auf dieser Seite sind für die Demo erfunden. Das echte Produkt nutzt nur verifizierte Quellen (öffentliche Datenbanken, lizenzierte Verlage), verlinkt jede Fundstelle und zitiert nie aus dem Gedächtnis des Modells.</div>
- <div class="grid g2">
-  <div class="card"><h3>📊 Pressekammer LG Hamburg · Widerspruchsverfahren in Äußerungssachen</h3>
-   <div style="font-size:13px;color:var(--muted)">58 vergleichbare Verfahren 2021–2026 (illustrativ)</div>
-   <div class="bar"><div style="width:64%;background:var(--green)"></div><div style="width:22%;background:var(--amber)"></div><div style="width:14%;background:var(--red)"></div></div>
-   <div style="font-size:12.5px;display:flex;gap:14px"><span>🟩 eV bestätigt 64 %</span><span>🟨 teilweise 22 %</span><span>🟥 aufgehoben 14 %</span></div>
-   <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Muster</div>Teilaufhebungen betreffen fast immer <b>Meinungsäußerungen oder teilweise wahre Tatsachen</b>. Genau diese haben wir nicht beantragt. Bei unzureichender Anhörung wurde die eV in allen vergleichbaren Fällen bestätigt.</div></div>
-  <div class="card"><h3>🔁 Was die Gegenseite vermutlich zitieren wird</h3><div style="font-size:13px;line-height:1.6">Die Kanzlei der Antragsgegnerin hat in 5 von 7 früheren Äußerungsverfahren die <b>OLG-Köln-Linie zu Insider-Zitaten</b> angeführt (illustrativ).<br><br><b>Vorbereitete Antwort:</b> Das Zitat ist nicht Gegenstand der eV. Ein Satz zur Einordnung ist im Entwurf vorgesehen.</div></div>
- </div>
- <h3 style="font-size:15px;margin:6px 0 10px">Relevanteste Entscheidungen</h3>
- ${CASESL.map(c=>`<div class="case"><div class="rel">${c.rel} %<small>Relevanz</small></div><div><div style="display:flex;gap:8px;align-items:center"><b>${c.c}</b><span class="pill ${c.out==='pro'?'p-green':'p-red'}">${c.out==='pro'?'für uns':'gegen uns'}</span></div><div style="font-size:13px;margin:5px 0;line-height:1.55">${c.h}</div><div style="font-size:12.5px;color:#4b5565">→ ${c.use}</div></div></div>`).join('')}`;
+function mapSel(id){const x=mapNodes().find(n=>n.id===id);$('#mapd').innerHTML=`<h3>${x.l}</h3><div style="font-size:13.5px;line-height:1.6">${x.d||'Ast: Unterpunkte anklicken.'}</div>`}
 
 V.evidence=()=>{const all={...EX,...(S.answered?NEWEX:{})};return `<div class="card"><h3>Anlagen <span style="font-weight:400;color:var(--muted);font-size:12.5px">· OCR, indexiert, jede Seite zitierbar · automatisch nummeriert</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: Dateien hierher ziehen oder E-Mails an albers@akte.caseflow.de weiterleiten')">+ Dateien</button></h3>
  <table><tr><th>Nr.</th><th>Dokument</th><th>Datum</th><th>Seiten</th><th>Quelle</th></tr>
@@ -491,29 +562,40 @@ V.questions=()=>`
  ${S.answered?'':'<div style="display:flex;gap:10px;align-items:center"><button class="btn sec" onclick="toast(\'Erinnerung an Dr. Albers gesendet\')">Erinnerung senden</button><span style="color:var(--muted);font-size:12.5px">Tipp: Oben rechts zur <b>Mandanten-Ansicht</b> wechseln und als Dr. Albers antworten.</span></div>'}`;
 
 V.draft=()=>{
- const s3=S.answered?`<p class="fresh">Soweit die Antragsgegnerin eine Strafanzeige eines Investors behauptet (Widerspruch S. 13), ist dies unzutreffend. Der einzige in Betracht kommende Investor, die Brightwater Capital GmbH, hat ausdrücklich bestätigt, keine Strafanzeige erstattet zu haben ${cite('ASt8')}.</p>`:`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 1)</b>: Absatz zur behaupteten Strafanzeige wird automatisch formuliert.</div>`;
- const s4=S.answered?`<p class="fresh">Die Antragstellerin hat die E-Mail erst am 04.12.2026 um 07:52 Uhr öffnen können, als der Artikel bereits über eine Stunde online war ${cite('ASt9')}.</p>`:`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 2)</b>: Zeitpunkt der tatsächlichen Kenntnisnahme der Anfrage.</div>`;
- const s6=S.decided?`<p class="fresh">Zugleich wird wegen des kerngleichen Verstoßes vom 27.12.2026 (Facebook-Teaser) mit gesondertem Schriftsatz die Verhängung eines Ordnungsmittels gemäß § 890 ZPO beantragt.</p>`:`<div class="lawyer">◆ <b>Ihre Entscheidung:</b> Parallel Ordnungsmittelantrag (§ 890 ZPO) wegen des Facebook-Teasers vom 27.12. stellen? <button class="btn grn sm" style="margin-left:8px" onclick="decide()">Ja, aufnehmen</button></div>`;
- return `
- <div class="reviewbar"><span class="pill ${S.answered?'p-green':'p-amber'}">${S.answered?'Bereit zur anwaltlichen Prüfung':'Entwurf · 80 % · 2 Lücken'}</span><span style="font-size:12.5px;color:var(--muted)">Jede Tatsachenangabe ist mit einer Fundstelle verknüpft. 📎 anklicken zum Prüfen.</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: als Word exportiert, inkl. Anlagenverzeichnis')">Export .docx</button><button class="btn pri" ${S.answered&&S.decided?'':'disabled'} onclick="toast('Demo: qualifiziert signiert und per beA an LG Hamburg versendet ✓')">Signieren &amp; per beA senden</button></div>
- <div class="doc">
+ fnReset();
+ const s3=S.answered?P_(`Soweit die Antragsgegnerin eine Strafanzeige eines Investors behauptet (Widerspruch S. 13), ist dies unzutreffend. Der einzige in Betracht kommende Investor, die Brightwater Capital GmbH, hat ausdrücklich bestätigt, keine Strafanzeige erstattet zu haben.`,[['WS','S. 13'],['ASt8']],'fresh'):`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 1)</b>: Absatz zur behaupteten Strafanzeige wird erst formuliert, wenn ein Beleg in der Akte liegt.</div>`;
+ const s4=S.answered?P_(`Die Antragstellerin hat die E-Mail erst am 04.12.2026 um 07:52 Uhr öffnen können, als der Artikel bereits über eine Stunde online war.`,[['ASt9'],['ART']],'fresh'):`<div class="gap">⏳ <b>Antwort der Mandantin ausstehend (Frage 2)</b>: Zeitpunkt der tatsächlichen Kenntnisnahme der Anfrage.</div>`;
+ const doc=`<div class="doc">
   <h2>Schriftsatz</h2><div class="sub">In dem einstweiligen Verfügungsverfahren Dr. Katrin Albers ./. Rheinblick Medien GmbH · Az. 324 O 512/26 · Landgericht Hamburg</div>
-  <p>nehmen wir namens der Antragstellerin zum Widerspruch vom 28.12.2026 Stellung und beantragen, die einstweilige Verfügung vom 18.12.2026 zu bestätigen.</p>
+  ${P_(`nehmen wir namens der Antragstellerin zum Widerspruch vom 28.12.2026 Stellung und beantragen, die einstweilige Verfügung vom 18.12.2026 zu bestätigen.`,[['WS'],['BES']])}
   <h4>I. Zur Dringlichkeit</h4>
-  <p>Die Antragstellerin erlangte am 04.12.2026 Kenntnis von der Veröffentlichung ${cite('ASt3','Rn. 2')}. Der Verfügungsantrag wurde am 10.12.2026 und damit binnen sechs Tagen gestellt.</p>${extra('I')}
+  ${P_(`Die Antragstellerin erlangte am 04.12.2026 Kenntnis von der Veröffentlichung. Der Verfügungsantrag wurde am 10.12.2026 und damit binnen sechs Tagen gestellt.`,[['ASt3','Rn. 2'],['ANT']])}${extra('I')}
   <h4>II. Zu den unwahren Tatsachenbehauptungen (Äußerungen 1 und 2)</h4>
-  <p>Die Behauptung, die Antragstellerin habe den Investoren Verluste von 12 Mio. EUR verschwiegen, ist unwahr. Ausweislich des Datenraum-Protokolls stand die Gewinn- und Verlustrechnung einschließlich des Jahresverlusts sämtlichen Investoren seit dem 02.02.2026 zur Verfügung und wurde von allen neun Investoren abgerufen ${cite('ASt4','S. 6–9')}. Damit entfällt auch die Grundlage des in der Überschrift erhobenen Täuschungsvorwurfs.</p>${extra('II')}
+  ${P_(`Die Behauptung, die Antragstellerin habe den Investoren Verluste von 12 Mio. EUR verschwiegen, ist unwahr. Ausweislich des Datenraum-Protokolls stand die Gewinn- und Verlustrechnung einschließlich des Jahresverlusts sämtlichen Investoren seit dem 02.02.2026 zur Verfügung und wurde von allen neun Investoren abgerufen. Erwiesen unwahre Tatsachenbehauptungen sind nicht geschützt${fn('npd82')}. Damit entfällt auch die Grundlage des in der Überschrift erhobenen Täuschungsvorwurfs.`,[['ASt4','S. 6–9'],['ASt5','S. 14']])}${extra('II')}
   <h4>III. Zur angeblichen Prüfung durch die Staatsanwaltschaft (Äußerung 3)</h4>
-  <p>Ein Ermittlungsverfahren gegen die Antragstellerin existiert nicht ${cite('ASt6')}.</p>${s3}
+  ${P_(`Ein Ermittlungsverfahren gegen die Antragstellerin existiert nicht.`,[['ASt6']])}${s3}
   <h4>IV. Zur Verdachtsäußerung (Äußerung 6)</h4>
-  <p>Die Voraussetzungen einer zulässigen Verdachtsberichterstattung liegen nicht vor. Die Antragstellerin besitzt keine Immobilie auf Mallorca ${cite('ASt3','Rn. 9')}.</p>${s4}${extra('IV')}
-  <h4>V. Zur nachträglichen Änderung des Artikels</h4>${extra('V')||'<div class="gap" style="background:#f4f6fa;border-color:#c8d2e0;color:#5b6575">Noch leer. Vorschlag aus 🎯 Schwachstellen („Stille Änderung“) übernehmen.</div>'}
-  <h4>VI. Weiteres Vorgehen</h4>${s6}
+  ${P_(`Die Voraussetzungen einer zulässigen Verdachtsberichterstattung${fn('vdb13')} liegen nicht vor. Die Antragstellerin besitzt keine Immobilie auf Mallorca. Die Anfrage der Antragsgegnerin ging am 03.12.2026 um 22:14 Uhr mit der Frist „bis morgen früh“ ein.`,[['ASt3','Rn. 9'],['AG2']])}${s4}${extra('IV')}
+  <h4>V. Zur nachträglichen Änderung des Artikels</h4>${extra('V')||'<div class="gap" style="background:#f4f6fa;border-color:#c8d2e0;color:#5b6575">Noch leer. Vorschlag aus 🎯 Schwachstellen („Stille Änderung“) übernehmen. Er stützt sich auf ASt 1, ASt 2 und AG 4.</div>'}
   <p style="margin-top:28px">Dr. Jonas Brenner<br>Rechtsanwalt</p>
- </div>`};
+  ${fnList()}
+ </div>`;
+ fnReset();
+ const anti=antiPanel([
+  {t:'Insider-Zitat „skrupellose Blenderin“ (Äußerung 5)',d:`Nicht beantragt und im Widerspruch nicht thematisiert. Die Gegenseite könnte es in der Verhandlung zur Stützung des Gesamteindrucks heranziehen. Maßstab für Schmähkritik: eng${fn('schmaeh20')}. Denkanstoß: Reaktion nur mündlich, falls es aufkommt?`,src:[['ART']]},
+  {t:'Hilfsweise: Mehrdeutigkeit der Überschrift',d:`Der Widerspruch stützt sich allein auf die Frageform (S. 11). Denkbar ist ein Hilfsvortrag zur Mehrdeutigkeit. Für den Unterlassungsanspruch sind auch verletzende Deutungen zugrunde zu legen${fn('stolpe')}.`,src:[['WS','S. 11'],['ASt1']]},
+  ...(S.answered?[]:[{t:'Konkretisierung der behaupteten Strafanzeige',d:'Die Gegenseite könnte eine Anzeige vorlegen. Bisher gibt es dazu nur die Behauptung auf S. 13 ohne Anlage.',src:[['WS','S. 13']]}]),
+ ]);
+ return `
+ <div class="reviewbar"><span class="pill ${S.answered?'p-green':'p-amber'}">${S.answered?'Bereit zur anwaltlichen Prüfung':'Entwurf · 80 % · 2 Lücken'}</span><span class="limit">🔒 Entwurf beschränkt auf Akteninhalt</span><span style="font-size:12.5px;color:var(--muted)">Jeder Absatz trägt eine Fundstelle (📁), Rechtsprechung steht in Fußnoten.</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: als Word exportiert, inkl. Anlagenverzeichnis und Fußnoten')">Export .docx</button><button class="btn pri" ${S.answered?'':'disabled'} onclick="toast('Demo: qualifiziert signiert und per beA an LG Hamburg versendet ✓')">Signieren &amp; per beA senden</button></div>
+ ${doc}
+ ${anti}
+ <div class="outside card">${S.decided?'<span class="pill p-green">✓ vorgemerkt</span> Ordnungsmittelantrag (§ 890 ZPO) wegen des Facebook-Teasers vom 27.12. wird als <b>gesonderter Schriftsatz</b> vorbereitet. Nicht Teil dieser Stellungnahme.':`<div style="display:flex;gap:10px;align-items:center"><span class="pill p-purple">◆ Ihre Entscheidung · außerhalb dieses Entwurfs</span><span style="font-size:13px">Ordnungsmittelantrag (§ 890 ZPO) wegen des Facebook-Teasers vom 27.12. als gesonderten Schriftsatz vorbereiten?</span><div class="spacer"></div><button class="btn grn sm" onclick="decide()">Ja, vormerken</button></div>`}</div>`};
+function antiPanel(items){return `<details class="anti"><summary>Mögliche Einwände der Gegenseite – nicht im Entwurf, nur zur Prüfung (${items.length})</summary><div class="body"><div style="color:#7a5600;font-size:12px;margin-bottom:4px">Die KI hat diese Punkte bewusst nicht in den Entwurf geschrieben, weil sie (noch) nicht zum Sach- und Streitstand gehören. Denkanstöße, keine Bewertung.</div>${items.map(i=>`<div class="it"><b>${i.t}</b><div style="margin-top:3px">${i.d} ${i.src?srcTag(i.src):''}</div></div>`).join('')}${fnList()}</div></details>`}
 
 /* ================= MANDANTEN-ANSICHT ================= */
 function renderClient(){
+ if(P[S.case]){pClient();return}
  const done=S.answered;
  $('#clientApp').innerHTML=`
  <div class="chead"><div class="logo" style="color:var(--text)"><span class="dot"></span>Caseflow</div><div class="spacer"></div><div class="toggle"><button data-role="lawyer">Kanzlei-Ansicht</button><button class="on" data-role="client">Mandanten-Ansicht</button></div></div>
@@ -532,25 +614,31 @@ function renderClient(){
   <div><span class="t">laufend</span>9 Weiterverbreitungen erkannt, Maßnahmen eingeleitet</div></div></div>`;
  bindToggle();
 }
-function attach(i){const f=$('#f'+i);Q[i].files.forEach(x=>f.insertAdjacentHTML('beforeend',`<span class="file">📄 ${x}</span>`))}
-function fill(i){$('#a'+i).value=Q[i].ans;if(!$('#f'+i).children.length)attach(i)}
+const curQ=()=>P[S.case]?P[S.case].q:Q;
+function attach(i){const f=$('#f'+i);curQ()[i].files.forEach(x=>f.insertAdjacentHTML('beforeend',`<span class="file">📄 ${x}</span>`))}
+function fill(i){$('#a'+i).value=curQ()[i].ans;if(!$('#f'+i).children.length)attach(i)}
 function submitClient(){S.answered=true;toast('An Dr. Brenner gesendet ✓ · Akte und Schriftsatz aktualisiert');
- setTimeout(()=>{setRole('lawyer');go('draft');addMsg('a',`✅ Dr. Albers hat alle 3 Fragen beantwortet und 3 Dokumente hochgeladen, angelegt als <b>ASt 8–10</b>. Das Risiko „Strafanzeige“ ist ausgeräumt, und die Abschnitte III und IV sind ergänzt (grün markiert). Offen ist nur noch Ihre Entscheidung zum Ordnungsmittelantrag (Abschnitt VI).`)},900)}
+ if(P[S.case]){const c=P[S.case];setTimeout(()=>{setRole('lawyer');go(c.afterAnswer||'draft');addMsg('a',c.onAnswered)},900);return}
+ setTimeout(()=>{setRole('lawyer');go('draft');addMsg('a',`✅ Dr. Albers hat alle 3 Fragen beantwortet und 3 Dokumente hochgeladen, angelegt als <b>ASt 8–10</b>. Das Risiko „Strafanzeige“ ist ausgeräumt, und die Abschnitte III und IV sind ergänzt (grün markiert). Außerhalb des Entwurfs offen: Ihre Entscheidung zum gesonderten Ordnungsmittelantrag.`)},900)}
 
 /* ================= INTERAKTION ================= */
-function decide(){S.decided=true;toast('Ordnungsmittelantrag aufgenommen ✓');render()}
+function decide(){S.decided=true;toast('Ordnungsmittelantrag als gesonderter Schriftsatz vorgemerkt ✓');render()}
 function selSt(n){S.selSt=S.selSt===n?null:n;render()}
-function openCockpit(){S.case=null;S.view='cockpit';render()}
-function openCase(c){S.case=c;S.view=c==='albers'?'overview':'other';render();initChat()}
+function openCockpit(){if(S.case&&S.chatOn)S.msgs[S.case]=$('#msgs').innerHTML;S.case=null;S.view='cockpit';render()}
+function openCase(c){if(S.case&&S.chatOn)S.msgs[S.case]=$('#msgs').innerHTML;S.case=c;S.side=P[c]?'verlag':'betroffen';S.view=(c==='albers'||P[c])?'overview':'other';$('#msgs').innerHTML=S.msgs[c]||'';render();initChat()}
 function go(v){S.view=v;render();$('#main').scrollTop=0}
 function render(){
  side();
- const T={cockpit:'Kanzlei-Cockpit',other:S.case&&OTHER[S.case]?OTHER[S.case].t:'',overview:'Übersicht',stmt:'Äußerungsanalyse',weak:'Schwachstellen & Belastungstest',map:'Argumentationskarte',monitor:'Verbreitungs-Monitor',timeline:'Zeitstrahl',cases:'Rechtsprechung',evidence:'Anlagen',questions:'Fragen an Mandantin',draft:'Schriftsatz-Entwurf'};
+ const c=P[S.case];
+ const T={cockpit:'Kanzlei-Cockpit',other:S.case&&OTHER[S.case]?OTHER[S.case].t:'',overview:'Übersicht',stmt:'Äußerungsanalyse',weak:'Schwachstellen & Belastungstest',map:'Argumentationskarte',monitor:'Verbreitungs-Monitor',timeline:'Zeitstrahl',evidence:'Anlagen',questions:'Fragen an Mandantin',draft:'Schriftsatz-Entwurf',...(c?c.titles:{})};
  $('#vt').textContent=T[S.view];
- $('#vaz').textContent=S.case==='albers'?'Albers ./. Rheinblick Medien GmbH · LG Hamburg · 324 O 512/26':S.case?OTHER[S.case].sub:'Brenner & Kollegen · Medienrecht';
- $('#roleToggle').style.visibility=S.case==='albers'?'visible':'hidden';
- const chatOn=S.case==='albers';$('#chat').classList.toggle('hidden',!chatOn);$('#app').classList.toggle('nochat',!chatOn);
- $('#view').innerHTML=V[S.view]();renderSugg();
+ $('#vaz').textContent=S.case==='albers'?'Albers ./. Rheinblick Medien GmbH · LG Hamburg · 324 O 512/26':c?c.t+' · '+c.sub:S.case?OTHER[S.case].sub:'Brenner & Kollegen · Medienrecht · '+(S.side==='verlag'?'Verlagsseite':'Betroffenenseite');
+ const full=S.case==='albers'||!!c;
+ $('#roleToggle').style.visibility=full?'visible':'hidden';
+ $('#roleToggle').querySelector('[data-role=client]').textContent=c?'Redaktions-Ansicht':'Mandanten-Ansicht';
+ S.chatOn=full;$('#chat').classList.toggle('hidden',!full);$('#app').classList.toggle('nochat',!full);
+ const v=c&&c.views[S.view]?c.views[S.view]:(S.view==='cockpit'&&S.side==='verlag'?VCockpitVerlag:V[S.view]);
+ $('#view').innerHTML=v();renderSugg();
 }
 function setRole(r){S.role=r;$('#app').classList.toggle('hidden',r==='client');$('#clientApp').classList.toggle('hidden',r!=='client');if(r==='client')renderClient();else render();document.querySelectorAll('[data-role]').forEach(b=>b.classList.toggle('on',b.dataset.role===r))}
 function bindToggle(){document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role))}
@@ -564,8 +652,8 @@ const PAGES={
  ASt4:`<p style="font-family:Inter;font-size:12px;color:#888">Datenraum „Voltaro Series B“ · Zugriffsprotokoll</p><p><b>Dokument 3.2 „GuV 2025 (testiert)“</b>, hochgeladen 02.02.2026, enthält <mark>Jahresfehlbetrag: –12,3 Mio. EUR</mark></p><p>Zugriffe: Brightwater Capital (04.02.), Nordwind Ventures (04.02.), Elbe Growth (05.02.) … <mark>9 von 9 Investoren</mark></p><p style="font-family:Inter;font-size:12px;color:#888">Seite 7 von 18 · Anlage ASt 4</p>`,
  WS:`<p><b>Widerspruch</b> · Kanzlei Fehrmann Rechtsanwälte für Rheinblick Medien GmbH</p><p>S. 7: „Der Antragstellerin wurde <mark>ausreichend Gelegenheit zur Stellungnahme</mark> gegeben.“</p><p>S. 9: „Die Berichterstattung stützt sich auf <mark>mehrere, voneinander unabhängige Quellen</mark>.“</p><p>S. 11: „Die Überschrift ist <mark>als Frage formuliert</mark> (Anlage AG 4).“</p><p>S. 13: „Nach Kenntnis der Antragsgegnerin <mark>liegt eine Strafanzeige eines Investors vor</mark>.“</p><p style="font-family:Inter;font-size:12px;color:#888">Auszug · 22 Seiten</p>`,
 };
-function openEx(k,p){const e=EX[k]||NEWEX[k];$('#mt').textContent=(k==='WS'||k==='ART'?'':'Anlage ')+lab(k)+' – '+e.t;$('#ms').textContent=(p?p+' · ':'')+e.p+' S. · '+e.src;
- $('#mb').innerHTML=PAGES[k]||`<p style="font-family:Inter;color:#888;text-align:center;padding:60px 0">📄 Seitenvorschau von <b>${e.t}</b><br><br>(Demo: Im echten Produkt öffnet sich hier das Dokument mit markierter Fundstelle)</p>`;$('#modal').classList.add('show')}
+function openEx(k,p){const e=findEx(k);if(!e)return;const pg=P[S.case]?(P[S.case].pages||{}):PAGES;$('#mt').textContent=(e.ak?e.ak:(/^(ASt|AG|B)\d/.test(k)?'Anlage ':'')+lab(k))+' – '+e.t;$('#ms').textContent=(p?p+' · ':'')+e.p+' S. · '+e.src+(e.bl?' · Bl. '+e.bl+' d.A.':'');
+ $('#mb').innerHTML=pg[k]||`<p style="font-family:Inter;color:#888;text-align:center;padding:60px 0">📄 Seitenvorschau von <b>${e.t}</b><br><br>(Demo: Im echten Produkt öffnet sich hier das Dokument mit markierter Fundstelle)</p>`;$('#modal').classList.add('show')}
 function closeM(){$('#modal').classList.remove('show')}
 $('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
 
@@ -577,12 +665,514 @@ const A=[
  {q:'Welche Fristen laufen?',k:['frist','termin','wann'],a:()=>`<ul><li><b>05.01.</b> intern: Antworten der Mandantin</li><li><b>11.01.</b> intern: Endabnahme des Entwurfs (Vorschlag)</li><li><b>14.01.2027</b> Stellungnahme an LG Hamburg</li><li><b>21.01.2027</b> Mündliche Verhandlung</li></ul>Vollziehungsfrist (§ 929 II ZPO): ✓ gewahrt am 21.12. Alles ist im Kanzleikalender eingetragen.`},
  {q:'Entwirf ein Update an Frau Albers',k:['update','mail','mandantin informieren'],a:()=>`<i>Liebe Frau Dr. Albers,<br>rheinblick hat gegen die einstweilige Verfügung Widerspruch eingelegt. Das ist üblich und ändert vorerst nichts: Die Aussagen bleiben verboten. Wir sehen uns gut aufgestellt, insbesondere weil rheinblick die Überschrift nachträglich verändert hat. ${S.answered?'Vielen Dank für Ihre Antworten, diese sind bereits eingearbeitet.':'Bitte beantworten Sie bis 5. Januar die 3 Fragen in Ihrer App.'}<br>Herzliche Grüße, Jonas Brenner</i><br><br><button class="btn sec sm" onclick="toast('Demo: an Mandanten-App gesendet')">Über Mandanten-App senden</button>`},
 ];
-function initChat(){if(S.chatInit||S.case!=='albers')return;S.chatInit=true;addMsg('a',`Guten Morgen, Dr. Brenner. Der <b>Widerspruch</b> von Rheinblick ist am 28.12. per beA eingegangen (22 Seiten + AG 1–5). Ich habe ihn gegen die gesamte Akte und das Monitoring-Archiv geprüft: <b>5 Schwachstellen</b>, darunter eine stille Änderung der Überschrift. <b>1 Risiko</b> (behauptete Strafanzeige) braucht eine Rückfrage bei der Mandantin. Stellungnahme bis <b>14.01.</b>`)}
-function renderSugg(){$('#sugg').innerHTML=A.map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}
+function initChat(){if(!S.chatOn||$('#msgs').children.length)return;if(P[S.case]){addMsg('a',P[S.case].greet);return}addMsg('a',`Guten Morgen, Dr. Brenner. Der <b>Widerspruch</b> von Rheinblick ist am 28.12. per beA eingegangen (22 Seiten + AG 1–5). Ich habe ihn gegen die gesamte Akte und das Monitoring-Archiv geprüft: <b>5 Schwachstellen</b>, darunter eine stille Änderung der Überschrift. <b>1 Risiko</b> (behauptete Strafanzeige) braucht eine Rückfrage bei der Mandantin. Stellungnahme bis <b>14.01.</b>`)}
+const chatA=()=>P[S.case]?P[S.case].chat:A;
+function renderSugg(){$('#sugg').innerHTML=chatA().map((x,i)=>`<button onclick="ask(${i})">${x.q}</button>`).join('')}
 function addMsg(r,h){const m=document.createElement('div');m.className='m '+r;m.innerHTML=h;$('#msgs').appendChild(m);$('#msgs').scrollTop=1e6;return m}
-function ask(i,txt){addMsg('u',txt||A[i].q);const t=addMsg('a','<div class="typing"><span></span><span></span><span></span></div>');setTimeout(()=>{t.innerHTML=i>=0?A[i].a():`In dieser Demo beantworte ich die vorgeschlagenen Fragen. Im echten Produkt durchsuche ich die gesamte Akte und antworte mit Fundstellen.`;$('#msgs').scrollTop=1e6},900)}
-function sendFree(){const v=$('#ci').value.trim();if(!v)return;$('#ci').value='';const l=v.toLowerCase();ask(A.findIndex(a=>a.k.some(k=>l.includes(k))),v)}
+function ask(i,txt){const A=chatA();addMsg('u',txt||A[i].q);const t=addMsg('a','<div class="typing"><span></span><span></span><span></span></div>');setTimeout(()=>{t.innerHTML=i>=0?A[i].a():`In dieser Demo beantworte ich die vorgeschlagenen Fragen. Im echten Produkt durchsuche ich die gesamte Akte und antworte mit Fundstellen.`;$('#msgs').scrollTop=1e6},900)}
+function sendFree(){const v=$('#ci').value.trim();if(!v)return;$('#ci').value='';const l=v.toLowerCase();ask(chatA().findIndex(a=>a.k.some(k=>l.includes(k))),v)}
 $('#cs').onclick=sendFree;$('#ci').onkeydown=e=>{if(e.key==='Enter')sendFree()};
+
+const P={};
+/* ================= VERLAGSSEITE: generische Ansichten ================= */
+const PK={
+ vert:['k-wahr','Verteidigbar','p-green'],
+ meinung:['k-meinung','Meinungsäußerung · verteidigbar','p-blue'],
+ teil:['k-teil','Verteidigbar mit Nachbesserung','p-purple'],
+ verdacht:['k-verdacht','Verdachtsäußerung · Belegstand prüfen','p-amber'],
+ risk:['k-unwahr','Schwer verteidigbar','p-red'],
+};
+const PC=()=>P[S.case];
+const pws=n=>{const s=PC().stm().find(x=>x.n===n);return `<span class="st ${PK[s.k][0]} ${S.selSt===n?'sel':''}" onclick="selSt(${n})">`};
+const pAlert=a=>`<div class="alert ${a.c}">${a.i} <div>${a.h}</div><div class="spacer"></div>${a.go?`<button class="btn sec" onclick="go('${a.go}')">Ansehen →</button>`:''}</div>`;
+const PV={};
+PV.overview=()=>{const c=PC();fnReset();const sv=c.sv();return `
+ ${c.alerts().map(pAlert).join('')}
+ <div class="grid g4">${c.stats().map(x=>`<div class="card stat"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('')}</div>
+ <div class="card"><h3>Verfahrensstand</h3><div class="pipe">${c.pipe.map(x=>`<div class="${x[1]}">${x[0]}</div>`).join('')}</div></div>
+ <div class="grid g2">
+  <div class="card"><h3>✨ Sachverhalt und Aktenstand <span class="pill p-grey" style="font-weight:500">aus der Akte erstellt · Fußnoten = Rechtsprechung</span></h3><div style="line-height:1.65;font-size:13.5px">${sv}${fnList()}</div></div>
+  <div class="card"><h3>Aktivität</h3><div class="feed">${c.feed().map(f=>`<div><span class="t">${f[0]}</span>${f[1]}</div>`).join('')}</div></div>
+ </div>`};
+PV.stmt=()=>{const c=PC();fnReset();const st=c.stm();const sel=S.selSt?st.find(s=>s.n===S.selSt):null;return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Äußerungsanalyse · Verlagsperspektive</div>${c.stmtIntro} Klicken Sie auf eine markierte Passage. Die Einordnung ist ein Denkanstoß, keine rechtliche Bewertung.</div>
+ <div class="legend">${Object.values(PK).map(k=>`<span class="st ${k[0]}" style="cursor:default">${k[1]}</span>`).join('')}</div>
+ <div class="grid" style="grid-template-columns:1.25fr 1fr;align-items:start">
+  <div class="article">${c.article()}</div>
+  <div class="sticky">${sel?`<div class="card"><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><b style="font-size:15px">Äußerung ${sel.n}</b><span class="pill ${PK[sel.k][2]}">${PK[sel.k][1]}</span><div class="spacer"></div>${sel.ang?`<span class="pill p-red">${c.angLabel}</span>`:'<span class="pill p-grey">nicht angegriffen</span>'}</div>
+    <div style="font-family:'Source Serif 4',serif;font-style:italic;margin-bottom:10px">${sel.t}</div>
+    <div style="font-size:12.5px;margin-bottom:8px"><b>Belegstand:</b> ${sel.beleg}</div>
+    <div class="ai" style="padding:10px 12px;margin-bottom:10px"><div class="lbl">✨ Denkanstoß</div>${sel.ana}</div>
+    ${sel.ev.length?'<div style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px">BELEGE IN DER AKTE</div>'+sel.ev.map(e=>`<div style="font-size:13px;margin:5px 0">${cite(e[0],e[1])} ${e[2]}</div>`).join(''):''}${fnList()}</div>`
+   :`<div class="card"><h3>Übersicht</h3>${st.map(s=>`<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #f0f2f5;cursor:pointer" onclick="selSt(${s.n})"><b style="width:18px">${s.n}</b><span class="pill ${PK[s.k][2]}">${PK[s.k][1]}</span><div class="spacer"></div>${s.ang?`<span class="pill p-red">${c.angLabel}</span>`:'<span class="pill p-grey">nicht angegriffen</span>'}</div>`).join('')}
+    <div class="ai" style="margin-top:12px;padding:10px 12px"><div class="lbl">✨ Bild aus der Akte</div>${c.stmtSum()}</div></div>`}
+  </div>
+ </div>`};
+function pAddWS(id){S.added.add(id);toast('In den Entwurf übernommen ✓');render()}
+function pAddAll(){PC().wsp().forEach(w=>S.added.add(w.id));toast('Alle Punkte übernommen');go('draft')}
+function pExtra(doc,sec){return PC().wsp().filter(w=>w.doc===doc&&w.sec===sec&&S.added.has(w.id)).map(w=>`<p class="ws-p">${fnTok(w.txt)} ${srcTag(w.c)} <span class="pill" style="background:#fff0c2;color:#8a6500;font-family:Inter">🎯 aus Schwachstellen-Analyse</span></p>`).join('')}
+PV.weak=()=>{const c=PC();fnReset();const W=c.wsp();const r=`
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ ${c.weakTitle}</div>${c.weakIntro}</div>
+ ${c.weakTop?c.weakTop():''}
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><h3 style="font-size:15px">🎯 ${c.weakH} <span style="color:var(--muted);font-weight:400">(${W.length})</span></h3><div class="spacer"></div><button class="btn pri" onclick="pAddAll()">Alle in Entwurf übernehmen</button></div>
+ ${W.map(w=>`<div class="wsc"><div style="display:flex;gap:8px;align-items:center"><span class="sev ${w.sev}">${w.sev==='high'?'Hohe Wirkung':'Mittel'}</span><span class="tp">${w.type}</span><div class="spacer"></div>${S.added.has(w.id)?'<span class="pill p-green">✓ im Entwurf</span>':`<button class="btn sec sm" onclick="pAddWS('${w.id}')">+ In Entwurf</button>`}</div><h4>${w.t}</h4><p>${fnTok(w.d)}</p><div style="margin-top:8px">${w.c.map(x=>cite(x[0],x[1])).join(' ')}</div></div>`).join('')}
+ <h3 style="font-size:15px;margin:22px 0 10px">🛡️ Belastungstest: Wo ist unsere Seite angreifbar?</h3>
+ <div class="card">${c.red().map(x=>`<div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f0f2f5"><div style="width:150px;flex-shrink:0">${RSP[x.st]}</div><div><b style="font-size:13.5px">${x.t}</b><div style="font-size:13px;color:#4b5565;margin-top:2px">${fnTok(x.d)}</div></div></div>`).join('')}${fnList()}</div>`;return r};
+PV.timeline=()=>{const c=PC();return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Visueller Zeitstrahl</div>Wer hat wann was getan, in drei Spuren. Fristen und Auffälligkeiten werden automatisch markiert. Klicken Sie auf einen Punkt, um das Dokument zu öffnen.</div>
+ <div class="card" style="padding:10px">${tlChart(c.tl())}</div>
+ <div class="grid g3">${c.tlCards().map(x=>`<div class="card"><h3>${x[0]}</h3><div style="font-size:13px;line-height:1.55">${x[1]}</div></div>`).join('')}</div>`};
+PV.evidence=()=>{const c=PC();const all={...c.ex,...(S.answered?c.newex:{})};return `<div class="card"><h3>Akte <span style="font-weight:400;color:var(--muted);font-size:12.5px">· OCR, indexiert, jede Seite zitierbar · Blattzahlen fortlaufend</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: Dateien hierher ziehen oder E-Mails an die Akten-Adresse weiterleiten')">+ Dateien</button></h3>
+ <table><tr><th>Nr.</th><th>Dokument</th><th>Datum</th><th>Bl. d.A.</th><th>Quelle</th></tr>
+ ${Object.entries(all).map(([k,e])=>`<tr class="row ${c.newex[k]?'new':''}" onclick="openEx('${k}')"><td><b>${lab(k)}</b></td><td>${e.t}</td><td>${e.d}</td><td>${e.bl}</td><td style="color:var(--muted);font-size:12px">${e.src}</td></tr>`).join('')}</table></div>`};
+PV.questions=()=>{const c=PC();return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Aus offenen Punkten der Analyse erzeugt</div>${c.qIntro}</div>
+ ${c.q.map((q,i)=>`<div class="q"><div style="display:flex;gap:8px;align-items:center"><b>F${i+1}.</b> <span>${q.q}</span><div class="spacer"></div>${S.answered?'<span class="pill p-green">Beantwortet</span>':`<span class="pill p-blue">Gesendet ${c.qSent} · offen</span>`}</div>
+  <div style="font-size:12px;color:var(--muted);margin:4px 0 6px">An: ${q.to||c.who} · Warum: ${q.why}</div>
+  ${S.answered?`<div class="ans"><b>${q.to||c.who}:</b> ${q.ans}</div><div class="files">${q.files.map(f=>`<span class="file">📄 ${f}</span>`).join('')}</div>`:''}</div>`).join('')}
+ ${S.answered?'':`<div style="display:flex;gap:10px;align-items:center"><button class="btn sec" onclick="toast('Erinnerung an die Redaktion gesendet')">Erinnerung senden</button><span style="color:var(--muted);font-size:12.5px">Tipp: Oben rechts zur <b>Redaktions-Ansicht</b> wechseln und als Redaktion antworten.</span></div>`}`};
+PV.draft=()=>{const c=PC();const docs=c.docs();const i=Math.min(CS().doc,docs.length-1);const d=docs[i];
+ fnReset();const body=d.html();const fl=fnList();fnReset();const anti=antiPanel(d.anti());
+ return `
+ ${docs.length>1?`<div class="doctabs">${docs.map((x,j)=>`<button class="btn ${j===i?'pri':'sec'} sm" onclick="CS().doc=${j};render()">${x.name}</button>`).join('')}</div>`:''}
+ <div class="reviewbar"><span class="pill ${d.ready()?'p-green':'p-amber'}">${d.ready()?'Bereit zur anwaltlichen Prüfung':'Entwurf · Lücken offen'}</span><span class="limit">🔒 Entwurf beschränkt auf Akteninhalt</span><span style="font-size:12.5px;color:var(--muted)">Jeder Absatz trägt eine Fundstelle (📁), Rechtsprechung steht in Fußnoten.</span><div class="spacer"></div><button class="btn sec" onclick="toast('Demo: als Word exportiert, inkl. Fußnoten')">Export .docx</button><button class="btn pri" ${d.ready()?'':'disabled'} onclick="toast('${d.sendMsg}')">${d.sendLbl}</button></div>
+ <div class="doc">${body}${fl}</div>
+ ${anti}`};
+const gapP=t=>`<div class="gap">⏳ ${t}</div>`;
+const pDocHead=(title,sub)=>`<h2>${title}</h2><div class="sub">${sub}</div>`;
+function pClient(){const c=PC();const done=S.answered;const q=c.q;
+ $('#clientApp').innerHTML=`
+ <div class="chead"><div class="logo" style="color:var(--text)"><span class="dot"></span>Caseflow</div><div class="spacer"></div><div class="toggle"><button data-role="lawyer">Kanzlei-Ansicht</button><button class="on" data-role="client">Redaktions-Ansicht</button></div></div>
+ <div class="card"><div style="font-size:12px;color:var(--muted)">${c.cl.hi}</div><h2 style="font-size:20px;margin:4px 0">${c.cl.title}</h2>
+  <div style="color:var(--muted);font-size:13px">${c.cl.sub}</div>
+  <div class="steps">${c.cl.steps.map(x=>`<div class="${x?'d':''}"></div>`).join('')}</div>
+  <div style="font-size:13.5px;line-height:1.6">${c.cl.status}</div></div>
+ <div class="card" style="display:flex;gap:12px;align-items:center"><div class="avatar">JB</div><div><b>Dr. Jonas Brenner</b> benötigt ${done?'aktuell nichts ✓':`<b>${q.length} Antworten</b> bis ${c.cl.due}`}<div style="font-size:12.5px;color:var(--muted)">Ihre Angaben bleiben anwaltlich vertraulich. Quellen werden nur intern dokumentiert.</div></div></div>
+ ${q.map((x,i)=>`<div class="q"><b>${i+1}. ${x.q}</b><div class="why">💡 ${x.why}</div>
+  ${done?`<div class="ans">${x.ans}</div>`:`<textarea id="a${i}" placeholder="Ihre Antwort …"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn sec" onclick="attach(${i})">📎 Datei anhängen</button><button class="btn sec sm" onclick="fill(${i})">✨ Demo: Antwort ausfüllen</button></div>`}
+  <div class="files" id="f${i}">${done?x.files.map(f=>`<span class="file">📄 ${f}</span>`).join(''):''}</div></div>`).join('')}
+ ${done?'<div class="card" style="text-align:center;color:var(--green);font-weight:600">✓ An Dr. Brenner gesendet · vielen Dank!</div>':'<button class="btn pri" style="width:100%;padding:13px" onclick="submitClient()">Antworten an Kanzlei senden</button>'}`;
+ bindToggle();
+}
+
+/*@@CASEA@@*/
+/* ---------- Fall A: Elbtaler Rundschau – Abmahnung Verdachtsberichterstattung ---------- */
+P.kessling={
+ icon:'🗞️',short:'Elbtaler Rundschau',badge:'!',t:'Elbtal Medien GmbH & Co. KG ./. Kessling',sub:'Abmahnung · Verdachtsberichterstattung · drohende eV',
+ mini:'Mandant: Elbtal Medien (Elbtaler Rundschau)<br>Gegner: Ralf Kessling, vertr. d. Pfeil &amp; Hartung<br>Akte BK-2026/0412',
+ status:'Abmahnung eingegangen',frist:'30.12., 12:00',hint:'5 Schwachstellen · 2 Entwürfe',
+ who:'Mareike Lunde (Redakteurin)',qSent:'23.12.',angLabel:'abgemahnt',
+ titles:{weak:'Schwachstellen der Abmahnung',monitor:'Folgeberichte & Reaktionen',questions:'Fragen an Redaktion',draft:'Entwürfe: Zurückweisung & Schutzschrift'},
+ nav(){return [['overview','📋 Übersicht'],['stmt','🔍 Äußerungsanalyse'],['weak','🎯 Schwachstellen Abmahnung',(5-this.wsp().filter(w=>S.added.has(w.id)).length)||'✓'],['map','🧠 Argumentationskarte'],['monitor','📡 Folgeberichte & Reaktionen'],['timeline','🕑 Zeitstrahl'],['evidence','📎 Akte',S.answered?13:10,'b'],['questions','💬 Fragen an Redaktion',S.answered?'✓':'3'],['draft','✍️ Zurückweisung & Schutzschrift']]},
+ ex:{
+  ART:{t:'Artikel „Sporthallen-Auftrag: Staatsanwaltschaft ermittelt gegen Stadtrat Kessling“ (Print S. 3 + online)',d:'19.12.2026',p:2,src:'Redaktion',bl:'1–2'},
+  ABM:{t:'Abmahnung Pfeil & Hartung mit vorformulierter Unterlassungserklärung',d:'22.12.2026',p:7,src:'Posteingang Verlag',bl:'3–9'},
+  B1:{t:'Pressemitteilung StA Hohenstedt: Ermittlungsverfahren gegen Ratsmitglied',d:'14.12.2026',p:1,src:'Redaktion',bl:'10'},
+  B2:{t:'Vergabevermerk Sporthalle Nord (öffentliche Sitzungsvorlage)',d:'28.10.2026',p:4,src:'Ratsinformationssystem',bl:'11–14'},
+  B3:{t:'Anfrage-E-Mail Lunde an Kessling (5 Fragen, Frist 17.12., 18:00)',d:'15.12.2026, 10:05',p:2,src:'Redaktion',bl:'15–16'},
+  B4:{t:'Stellungnahme RA Pfeil für Kessling',d:'17.12.2026, 16:40',p:2,src:'Redaktion',bl:'17–18'},
+  B5:{t:'Gesprächsprotokoll Informant A (anonymisiert, nur intern)',d:'09.12.2026',p:3,src:'Redaktion · vertraulich',bl:'19–21'},
+  B6:{t:'Telefonvermerk Pressestelle StA (Bestätigung, ohne Namensnennung)',d:'16.12.2026',p:1,src:'Redaktion',bl:'22'},
+  B7:{t:'Recherche-Chronologie der Redaktion',d:'09.–19.12.2026',p:2,src:'Redaktion',bl:'23–24'},
+  B11:{t:'Zurückweisung (Entwurf) und Schutzschrift (Entwurf)',d:'29.12.2026',p:9,src:'Kanzlei · Entwurf',bl:'—'},
+ },
+ newex:{
+  B8:{t:'Vermerk Zweitquelle (Informant B, telefonisch, ohne Dokumente)',d:'18.12.2026',p:1,src:'Redaktions-App · NEU',bl:'25'},
+  B9:{t:'Anrufliste Redaktionstelefon (Anruf 10:20 Uhr, Mailbox)',d:'15.12.2026',p:1,src:'Redaktions-App · NEU',bl:'26'},
+  B10:{t:'Protokoll Stadtratssitzung (Teilnahme Kessling an Vergabe-Abstimmung)',d:'03.11.2026',p:4,src:'Redaktions-App · NEU',bl:'27–30'},
+ },
+ pages:{
+  ART:`<p style="font-family:Inter;font-size:12px;color:#888">Elbtaler Rundschau · Lokales · 19.12.2026 · von Mareike Lunde</p><h3 style="font-size:20px;margin-bottom:10px">Sporthallen-Auftrag: Staatsanwaltschaft ermittelt gegen Stadtrat Kessling</h3><p>… <mark>Kessling weist die Vorwürfe zurück. Über seinen Anwalt ließ er erklären, die Vergabe sei „in jeder Hinsicht korrekt“ verlaufen.</mark> …</p><p><i>Kommentar:</i> Ein Geschmäckle hat die Sache allemal.</p>`,
+  ABM:`<p><b>Abmahnung</b> · Pfeil &amp; Hartung Rechtsanwälte für Herrn Ralf Kessling</p><p>S. 2: „Ein Ermittlungsverfahren gegen unseren Mandanten <mark>existiert nicht</mark>.“</p><p>S. 3: „Unser Mandant wurde vor der Veröffentlichung <mark>nicht angehört</mark>.“</p><p>S. 4: „Ihre Zeitung bezichtigt unseren Mandanten öffentlich der <mark>Bestechung</mark>.“</p><p>S. 5: „Die Formulierung ‚Geschmäckle‘ ist eine <mark>unwahre Tatsachenbehauptung</mark>.“</p><p>S. 6: Unterlassungserklärung Ziff. 1 a–d, <mark>Ziff. 1 c: Vergabe-Angaben</mark></p><p>S. 7: Frist <mark>30.12.2026, 12:00 Uhr</mark>; andernfalls Antrag auf einstweilige Verfügung.</p>`,
+  B1:`<p style="font-family:Inter;font-size:12px;color:#888">Staatsanwaltschaft Hohenstedt · Pressemitteilung · 14.12.2026</p><p>Die Staatsanwaltschaft Hohenstedt hat ein <mark>Ermittlungsverfahren gegen ein Mitglied des Stadtrats</mark> wegen des Verdachts der Vorteilsgewährung im Zusammenhang mit einer städtischen Auftragsvergabe eingeleitet. Es gilt die Unschuldsvermutung. <mark>Weitere Auskünfte, insbesondere zur Person, werden derzeit nicht erteilt.</mark></p>`,
+  B3:`<p style="font-family:Inter;font-size:13px;color:#555">Von: M. Lunde &lt;lunde@elbtaler-rundschau.example&gt;<br>An: info@kessling-bau.example<br><mark>Datum: Di., 15.12.2026, 10:05</mark><br>Betreff: Presseanfrage Vergabe Sporthalle Nord</p><p>Sehr geehrter Herr Kessling, wir bitten um Stellungnahme zu folgenden Punkten: (1) Ermittlungsverfahren der StA, (2) Zuschlag trotz günstigeren Angebots, (3) <mark>Zahlungen von „Beratungshonoraren“ im Vorfeld der Vergabe</mark>, (4) Ihre Teilnahme an der Abstimmung, (5) weitere Anmerkungen. <mark>Frist: Do., 17.12.2026, 18:00 Uhr.</mark></p>`,
+  B4:`<p><b>Stellungnahme RA Pfeil</b> · 17.12.2026, 16:40 Uhr</p><p>„Namens und in Vollmacht unseres Mandanten teilen wir mit, dass die Vergabe <mark>in jeder Hinsicht korrekt</mark> verlaufen ist. Zu Spekulationen äußern wir uns nicht.“</p>`,
+  B6:`<p style="font-family:Inter;font-size:12px;color:#888">Telefonvermerk · 16.12.2026, 11:30 · M. Lunde</p><p>Pressestelle StA (OStA’in Brandt): bestätigt, dass sich das Verfahren gegen einen <mark>Stadtrat richtet, der zugleich Bauunternehmer ist</mark>. Namen nennt sie nicht.</p>`,
+ },
+ stm(){return [
+  {n:1,k:'vert',ang:true,t:'Überschrift: „Sporthallen-Auftrag: Staatsanwaltschaft ermittelt gegen Stadtrat Kessling“',beleg:'Stark für das Verfahren (B1, B6). Die Namensnennung beruht auf eigener Zuordnung der Redaktion.',
+   ana:'Wahre Tatsachenbehauptung. Mitteilungen der Staatsanwaltschaft genießen gesteigertes Vertrauen, die Identifizierung muss die Redaktion aber selbst rechtfertigen'+fn('sta16')+'. '+(S.answered?'Die Zuordnung ist nun dokumentiert: einziges Ratsmitglied mit Bauunternehmen, Teilnahme an der Abstimmung (B10).':'Wie die Zuordnung zustande kam, ist offen (Frage 3).'),
+   ev:[['B1','','Ermittlungsverfahren gegen Ratsmitglied (ohne Namen)'],['B6','','Pressestelle: Stadtrat und Bauunternehmer'],...(S.answered?[['B10','S. 2','Kessling stimmte bei der Vergabe mit ab']]:[])]},
+  {n:2,k:'vert',ang:true,t:'„Die Staatsanwaltschaft Hohenstedt ermittelt wegen des Verdachts der Vorteilsgewährung.“',beleg:'Stark: wortgleich mit der Pressemitteilung (B1).',ana:'Wörtliche Wiedergabe einer amtlichen Mitteilung'+fn('sta16')+'. Die Abmahnung bestreitet das Verfahren (S. 2), legt aber nichts vor.',ev:[['B1','','Wortlaut der Pressemitteilung'],['ABM','S. 2','Bestreiten ohne Beleg']]},
+  {n:3,k:'vert',ang:false,t:'„Den Zuschlag über 2,4 Mio. Euro erhielt die Kessling Bau GmbH, obwohl ein Mitbewerber rund 180.000 Euro günstiger angeboten hatte.“',beleg:'Stark: Vergabevermerk der Stadt (B2, S. 3).',ana:'Wahre Tatsache aus einer öffentlichen Sitzungsvorlage. Im Text der Abmahnung nicht angegriffen, aber in der vorformulierten Unterlassungserklärung (Ziff. 1 c) enthalten.',ev:[['B2','S. 3','Angebotsvergleich: Differenz 181.400 €'],['ABM','S. 6','UE Ziff. 1 c']]},
+  {n:4,k:S.answered?'verdacht':'teil',ang:true,t:'„Nach Informationen der Rundschau sollen im Vorfeld der Vergabe ‚Beratungshonorare‘ an einen Angehörigen eines städtischen Mitarbeiters geflossen sein.“',beleg:S.answered?'Mittel: zwei unabhängige Quellen (B5, B8), keine Dokumente.':'Dünn: eine anonyme Quelle (B5), keine Dokumente.',
+   ana:'Verdachtsäußerung („sollen“). Maßstab: Mindestbestand an Beweistatsachen, Anhörung, keine Vorverurteilung'+fn('vdb13')+'. Angehört wurde zu diesem Punkt ausdrücklich (B3, Frage 3). '+(S.answered?'Mit der Zweitquelle ist der Belegstand besser, Dokumente fehlen weiterhin.':'Denkanstoß: Gibt es eine zweite Quelle? (Frage 1)'),
+   ev:[['B5','S. 2','Informant A schildert Zahlungen'],['B3','Frage 3','Anhörung zu genau diesem Punkt'],...(S.answered?[['B8','','Informant B bestätigt telefonisch']]:[])]},
+  {n:5,k:'vert',ang:false,t:'„Kessling weist die Vorwürfe zurück. Über seinen Anwalt ließ er erklären, die Vergabe sei ‚in jeder Hinsicht korrekt‘ verlaufen.“',beleg:'Stark: Stellungnahme RA Pfeil (B4).',ana:'Belegt Anhörung und Wiedergabe der Gegenposition. Steht im direkten Widerspruch zur Behauptung der Abmahnung, es habe keine Anhörung gegeben.',ev:[['B4','','Stellungnahme vom 17.12., 16:40 Uhr'],['ABM','S. 3','„nicht angehört“']]},
+  {n:6,k:'meinung',ang:true,t:'Kommentar: „Ein Geschmäckle hat die Sache allemal.“',beleg:'Kein Beweis nötig: Werturteil auf der Grundlage von Ä 1–3.',ana:'Werturteil mit Sachbezug'+fn('npd82')+'. Die Abmahnung behandelt den Satz als Tatsachenbehauptung (S. 5).',ev:[['ABM','S. 5','Einordnung als „unwahre Tatsachenbehauptung“']]},
+ ]},
+ stmtIntro:'Welche Aussagen des Artikels kann der Verlag verteidigen? Jede Passage ist gegen die Akte geprüft (Belegstand, Anhörung, Quelle).',
+ stmtSum(){return `4 von 6 Passagen sind gut belegt. Die Verdachtsäußerung (Ä 4) ist die Stelle mit dem ${S.answered?'mittleren':'dünnsten'} Belegstand. Ob eine auf Ä 4 beschränkte Erklärung in Betracht kommt, entscheidet der Anwalt.`},
+ article(){return `<div class="src">Elbtaler Rundschau · Lokales · 19.12.2026 · von Mareike Lunde · <b>Print S. 3 + online</b></div>
+  <h2>${pws(1)}Sporthallen-Auftrag: Staatsanwaltschaft ermittelt gegen Stadtrat Kessling${we(1)}</h2>
+  <p class="lead">Die Vergabe des Neubaus der Sporthalle Nord wirft Fragen auf. Recherchen der Rundschau zeigen Ungereimtheiten.</p>
+  <p>${pws(2)}Die Staatsanwaltschaft Hohenstedt ermittelt wegen des Verdachts der Vorteilsgewährung.${we(2)} ${pws(3)}Den Zuschlag über 2,4 Mio. Euro erhielt die Kessling Bau GmbH, obwohl ein Mitbewerber rund 180.000 Euro günstiger angeboten hatte.${we(3)}</p>
+  <p>${pws(4)}Nach Informationen der Rundschau sollen im Vorfeld der Vergabe „Beratungshonorare“ an einen Angehörigen eines städtischen Mitarbeiters geflossen sein.${we(4)} Es gilt die Unschuldsvermutung.</p>
+  <p>${pws(5)}Kessling weist die Vorwürfe zurück. Über seinen Anwalt ließ er erklären, die Vergabe sei „in jeder Hinsicht korrekt“ verlaufen.${we(5)}</p>
+  <p style="font-style:italic">Kommentar: ${pws(6)}Ein Geschmäckle hat die Sache allemal.${we(6)}</p>`},
+ alerts(){return [{c:'red',i:'⏰',h:`<b>Frist der Abmahnung: 30.12.2026, 12:00 Uhr</b> (morgen). Androhung: Antrag auf einstweilige Verfügung. Entwürfe ${S.answered?'<b>fertig zur Prüfung</b>':'vorbereitet, 3 Rückfragen an die Redaktion offen'}.`,go:'draft'}]},
+ stats(){return [['Angegriffene Passagen','4 von 6','plus UE-Ziffer zu Ä 3'],['Verteidigbar (Akte)',S.answered?'5':'4','Ä 4 '+(S.answered?'mit 2 Quellen':'mit 1 Quelle')],['Schwachstellen Abmahnung','5','davon 3 mit hoher Wirkung'],['Zeitersparnis','~6 Std.','ggü. manueller Bearbeitung']]},
+ pipe:[['Recherche<br>09.12.','done'],['StA-PM<br>14.12.','done'],['Anhörung<br>15.–17.12.','done'],['Artikel<br>19.12.','done'],['Abmahnung<br>22.12.','done'],['Zurückweisung<br>bis 30.12.','cur'],['Schutzschrift<br>Register','']],
+ sv(){return `Die Elbtaler Rundschau berichtete am 19.12.2026 über die Vergabe des Neubaus der Sporthalle Nord an die Kessling Bau GmbH ${cite('ART')}. Grundlage war eine Pressemitteilung der Staatsanwaltschaft Hohenstedt vom 14.12.2026, die ein Ermittlungsverfahren gegen ein Ratsmitglied ohne Namensnennung bekanntgab ${cite('B1')}. Die Pressestelle bestätigte am 16.12., dass es um einen Stadtrat geht, der zugleich Bauunternehmer ist ${cite('B6')}. Amtliche Mitteilungen dürfen mit gesteigertem Vertrauen übernommen werden, die Identifizierung prüft die Redaktion selbst${fn('sta16')}.<br><br>
+  Die Redaktion fragte Herrn Kessling am 15.12. um 10:05 Uhr zu fünf Punkten an, Frist 17.12., 18:00 Uhr ${cite('B3')}. Sein Anwalt nahm am 17.12. Stellung ${cite('B4')}; der Artikel gibt diese Stellungnahme wieder. Die Kriterien der Verdachtsberichterstattung (Mindestbestand an Beweistatsachen, Anhörung, keine Vorverurteilung) sind höchstrichterlich geklärt${fn('vdb13')}.<br><br>
+  Am 22.12. ging die Abmahnung von Pfeil &amp; Hartung ein: Unterlassung zu 4 Passagen, Frist 30.12., 12:00 Uhr ${cite('ABM','S. 7')}. Sie bestreitet das Ermittlungsverfahren und jede Anhörung ${cite('ABM','S. 2–3')}.<br><br>
+  <b>Offene Punkte aus der Akte:</b> ${S.answered?'Zweitquelle für Ä 4 dokumentiert (B8), Anrufversuch belegt (B9), Zuordnung über das Ratsprotokoll (B10).':'Belegstand zu Ä 4 (eine Quelle), Nachweis des Anrufversuchs, Herleitung der Namensnennung. Rückfragen an die Redaktion laufen.'}`},
+ feed(){return [...(S.answered?[['soeben','✅ Redaktion hat 3 Fragen beantwortet · B8–B10 angelegt · Entwürfe aktualisiert']]:[]),['23.12.','💬 3 Fragen an Redakteurin Lunde gesendet'],['22.12.','📨 Abmahnung (7 S.) · in 2 Min. analysiert · 5 Schwachstellen'],['21.12.','📡 Facebook-Post Kessling: „Kampagne der Rundschau“'],['20.12.','📡 Hohenstedter Wochenblatt übernimmt Bericht mit Quellenangabe'],['19.12.','📰 Veröffentlichung Print + online']]},
+ wsp(){return [
+  {id:'a1',sev:'high',doc:0,sec:'2',type:'Widerspruch zur eigenen Korrespondenz',t:'„Nicht angehört“, aber der Anwalt des Abmahners hat am 17.12. selbst Stellung genommen',d:'Die Abmahnung (S. 3) behauptet, Herr Kessling sei vor Veröffentlichung nicht angehört worden. Die Akte zeigt eine Anfrage vom 15.12., 10:05 Uhr, mit fünf konkreten Fragen und Frist bis 17.12., 18:00 Uhr (B3), und eine Stellungnahme von RA Pfeil vom 17.12., 16:40 Uhr (B4). Der Artikel zitiert daraus.',c:[['ABM','S. 3'],['B3'],['B4'],['ART']],txt:'Die Behauptung, Ihr Mandant sei nicht angehört worden, trifft nicht zu. Unsere Mandantin hat Ihren Mandanten am 15.12.2026 um 10:05 Uhr zu fünf konkret bezeichneten Punkten um Stellungnahme bis zum 17.12.2026, 18:00 Uhr, gebeten. Sie selbst haben namens Ihres Mandanten am 17.12.2026 um 16:40 Uhr Stellung genommen; der Artikel gibt diese Stellungnahme wörtlich wieder.'},
+  {id:'a2',sev:'high',doc:0,sec:'1',type:'Behauptung gegen amtliche Quelle',t:'Bestreitet das Ermittlungsverfahren, das die StA öffentlich mitgeteilt und telefonisch bestätigt hat',d:'Die Abmahnung (S. 2) erklärt, ein Ermittlungsverfahren „existiert nicht“. Die Pressemitteilung vom 14.12. (B1) und der Telefonvermerk vom 16.12. (B6) belegen das Gegenteil. Die Abmahnung legt keine Auskunft der StA vor.',c:[['ABM','S. 2'],['B1'],['B6']],txt:'Ihr Vortrag, ein Ermittlungsverfahren existiere nicht, steht im Widerspruch zur Pressemitteilung der Staatsanwaltschaft Hohenstedt vom 14.12.2026 und zur Bestätigung ihrer Pressestelle vom 16.12.2026. Eine gegenteilige Auskunft der Staatsanwaltschaft haben Sie nicht vorgelegt.'},
+  {id:'a3',sev:'high',doc:0,sec:'5',type:'Falsches Zitat',t:'Die Abmahnung unterstellt einen „Bestechungs“-Vorwurf, den der Artikel nicht enthält',d:'Die Abmahnung (S. 4) wirft der Zeitung vor, Herrn Kessling „der Bestechung“ zu bezichtigen. Das Wort kommt im Artikel nicht vor; dort steht „Verdacht der Vorteilsgewährung“ mit Hinweis auf die Unschuldsvermutung.',c:[['ABM','S. 4'],['ART']],txt:'Der Artikel erhebt keinen Vorwurf der „Bestechung“. Er berichtet über ein Ermittlungsverfahren wegen des Verdachts der Vorteilsgewährung und weist ausdrücklich auf die Unschuldsvermutung hin.'},
+  {id:'a4',sev:'med',doc:0,sec:'4',type:'Fehleinordnung',t:'Der Kommentarsatz „Geschmäckle“ wird als Tatsachenbehauptung behandelt',d:'Die Abmahnung (S. 5) greift das Werturteil als „unwahre Tatsachenbehauptung“ an. Ein Werturteil ist dem Beweis nicht zugänglich[[fn:npd82]].',c:[['ABM','S. 5'],['ART']],txt:'Bei der Formulierung „Ein Geschmäckle hat die Sache allemal“ handelt es sich um ein als Kommentar gekennzeichnetes Werturteil, das dem Beweis nicht zugänglich ist[[fn:npd82]].'},
+  {id:'a5',sev:'med',doc:0,sec:'6',type:'Überschießende Unterlassungserklärung',t:'Die vorformulierte Erklärung umfasst auch die Vergabe-Angaben (Ä 3), die im Text gar nicht angegriffen werden',d:'Ziff. 1 c der Unterlassungserklärung (S. 6) erfasst die Angaben zum Zuschlag und zur Preisdifferenz. Die Abmahnung begründet das nicht; die Zahlen stammen aus dem öffentlichen Vergabevermerk (B2).',c:[['ABM','S. 6'],['B2','S. 3']],txt:'Die von Ihnen vorformulierte Unterlassungserklärung erfasst in Ziff. 1 c zudem Angaben zum Zuschlag und zur Preisdifferenz, die Sie in der Abmahnung selbst nicht beanstanden. Diese Angaben entsprechen dem öffentlichen Vergabevermerk der Stadt Hohenstedt.'},
+ ]},
+ weakTitle:'Prüfung der Abmahnung (22.12.2026, 7 Seiten)',weakH:'Schwachstellen der Abmahnung',
+ weakIntro:'Jeder Satz der Abmahnung wurde gegen die Akte geprüft: <b>Widersprüche zur eigenen Korrespondenz</b>, <b>Behauptungen ohne Beleg</b>, <b>Fehlzitate</b> und <b>überschießende Forderungen</b>. Die Absätze stützen sich nur auf Abmahnung und Akte.',
+ red(){return [
+  {t:'Identifizierende Berichterstattung',d:'Die Pressemitteilung nennt keinen Namen (B1). Die Namensnennung muss die Redaktion selbst tragen[[fn:sta16]]. '+(S.answered?'Herleitung jetzt in der Akte: Ratsprotokoll (B10).':'Herleitung offen, Frage 3 an die Redaktion.'),st:S.answered?'ok':'open'},
+  {t:'Belegstand Verdachtsäußerung (Ä 4)',d:S.answered?'Zwei Quellen (B5, B8), keine Dokumente. Angreifbarster Punkt bleibt Ä 4.':'Eine anonyme Quelle (B5). Rückfrage zur Zweitquelle läuft (Frage 1).',st:S.answered?'weak':'open'},
+  {t:'Anrufversuch am 15.12.',d:S.answered?'Belegt durch Anrufliste (B9).':'In der Chronologie erwähnt (B7), aber nicht belegt. Frage 2.',st:S.answered?'ok':'open'},
+  {t:'Frist 30.12., 12:00 Uhr',d:'Zurückweisung vor Fristablauf und Einreichung der Schutzschrift beim zentralen Register (§ 945a ZPO). Entscheidung durch den Anwalt.',st:'legal'},
+ ]},
+ mapIntro:'Verteidigungslinien des Verlags, Belege aus der Akte und die Schwachstellen der Abmahnung (★). Knoten anklicken.',
+ map(){return [
+  {id:'r',x:550,y:320,l:'Abmahnung zurückweisen · Schutzschrift',k:'root',d:'Ziel: keine Unterlassungserklärung; Schutzschrift für den Fall eines eV-Antrags.'},
+  {id:'b1',x:290,y:170,l:'1 · Wahre Tatsachen (Ä 1–3)',k:'branch',p:'r'},{id:'b2',x:810,y:170,l:'2 · Verdachtsäußerung (Ä 4)',k:'branch',p:'r'},
+  {id:'b3',x:790,y:470,l:'3 · Werturteil (Ä 6)',k:'branch',p:'r'},{id:'b4',x:540,y:540,l:'4 · Fehler der Abmahnung',k:'branch',p:'r'},{id:'b5',x:250,y:450,l:'5 · Offene Punkte',k:'branch',p:'r'},
+  {id:'a1',x:120,y:80,l:'StA-Pressemitteilung · B1',k:'ok',p:'b1',d:cite('B1')},{id:'a2',x:360,y:60,l:'Bestätigung StA · B6',k:'ok',p:'b1',d:cite('B6')},{id:'a3',x:110,y:210,l:'Vergabevermerk · B2',k:'ok',p:'b1',d:cite('B2','S. 3')},
+  {id:'c1',x:690,y:55,l:'Anhörung 15.12. · B3',k:'ok',p:'b2',d:cite('B3')},{id:'c2',x:960,y:80,l:'Stellungnahme zitiert · B4',k:'ok',p:'b2',d:cite('B4')},
+  {id:'c3',x:985,y:170,l:S.answered?'2 Quellen · B5, B8':'1 Quelle · B5 → Frage 1',k:S.answered?'ok':'open',p:'b2',d:S.answered?cite('B5')+' '+cite('B8'):'Rückfrage an die Redaktion läuft.'},
+  {id:'d1',x:1000,y:430,l:'Kommentar gekennzeichnet',k:'ok',p:'b3',d:cite('ART')},{id:'d2',x:990,y:520,l:'✗ „unwahre Tatsache“ (S. 5)',k:'them',p:'b3',d:cite('ABM','S. 5')},
+  {id:'e1',x:750,y:620,l:'★ „Nicht angehört“ vs. B4',k:'star',p:'b4',d:this.wsp()[0].d},{id:'e2',x:520,y:630,l:'★ Verfahren bestritten',k:'star',p:'b4',d:this.wsp()[1].d},{id:'e3',x:300,y:610,l:'★ „Bestechung“ nie geschrieben',k:'star',p:'b4',d:this.wsp()[2].d},
+  {id:'f1',x:95,y:380,l:S.answered?'Namensnennung · B10':'Namensnennung? → Frage 3',k:S.answered?'ok':'open',p:'b5',d:fnTok('Identifizierung eigenständig zu prüfen[[fn:sta16]].')},
+  {id:'f2',x:110,y:520,l:'Frist 30.12., 12:00',k:'legal',p:'b5',d:'Zurückweisung und Schutzschrift: Ihre Entscheidung.'},
+ ]},
+ monitor(){fnReset();return `
+ <div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Folgeberichte &amp; Reaktionen</div>Auf Verlagsseite gibt es keinen „Verstoß“-Monitor. Stattdessen sieht die Kanzlei, wie der Bericht aufgenommen wird und welche Folgeberichterstattung ansteht.</div>
+ <div class="card"><h3>📡 Reaktionen und Folgeberichte (6)</h3><table>
+  <tr><th>Quelle</th><th>Inhalt</th><th>Datum</th><th>Einordnung</th></tr>
+  <tr><td><b>Hohenstedter Wochenblatt</b></td><td>Übernimmt den Bericht mit Quellenangabe „Elbtaler Rundschau“</td><td>20.12.</td><td><span class="pill p-grey">Übernahme durch Dritte</span></td></tr>
+  <tr><td><b>Facebook · Ralf Kessling</b></td><td>„Kampagne der Rundschau gegen einen ehrenamtlichen Stadtrat“</td><td>21.12.</td><td><span class="pill p-amber">Reaktion Betroffener</span></td></tr>
+  <tr><td><b>Fraktion „Bürger für Hohenstedt“</b></td><td>Fordert Akteneinsicht in die Vergabe</td><td>22.12.</td><td><span class="pill p-blue">Anlass für Folgebericht</span></td></tr>
+  <tr><td><b>Leserbriefe</b></td><td>14 Zuschriften, 2 davon mit Hinweisen zur Vergabe</td><td>19.–28.12.</td><td><span class="pill p-blue">Recherchehinweise</span></td></tr>
+  <tr><td><b>Stadtrat</b></td><td>Sitzung mit TOP „Vergabe Sporthalle Nord“</td><td>13.01.</td><td><span class="pill p-purple">Termin Folgebericht</span></td></tr>
+  <tr><td><b>StA Hohenstedt</b></td><td>Keine neue Mitteilung</td><td>laufend</td><td><span class="pill p-grey">beobachtet</span></td></tr>
+ </table></div>
+ <div class="ai" style="padding:10px 12px"><div class="lbl">✨ Denkanstoß für die Redaktion</div>Folgeberichte sollten denselben Belegstand wahren und die Stellungnahme erneut einholen. Wird das Verfahren später eingestellt, kann ein Nachtrag statt einer Berichtigung in Betracht kommen${fn('nach14')}.${fnList()}</div>`},
+ tl(){return {start:'2026-12-07',days:40,lanes:{R:'Redaktion',K:'Kessling / Anwälte',S:'StA / Register'},ticks:['2026-12-07','2026-12-15','2026-12-22','2027-01-01','2027-01-08'],
+  ev:[['2026-12-09','R','Informant A','B5',0],['2026-12-14','S','StA-PM','B1',0],['2026-12-15','R','Anfrage 10:05','B3',1],['2026-12-16','S','Bestätigung','B6',1],['2026-12-17','K','Stellungnahme RA','B4',0],['2026-12-19','R','Artikel','ART',0,'start'],['2026-12-21','K','FB-Post',''  ,1],['2026-12-22','K','Abmahnung','ABM',2],['2026-12-30','K','Frist 12:00 ⚠','ABM',0],['2026-12-30','S','Schutzschrift','',2],['2027-01-13','R','Stadtrat (Folgebericht)','',1,'end'],...(S.answered?[['2026-12-29','R','Antworten (B8–10)','B8',2]]:[])],
+  bands:[['2026-12-15','2026-12-17','K','#1f9d61','Anhörungsfrist 2 Tage, genutzt ✓',42]]}},
+ tlCards(){return [['✅ Anhörung','Anfrage 15.12., 10:05 Uhr, Frist 17.12., 18:00 Uhr. Stellungnahme 17.12., 16:40 Uhr. <b>Vor Veröffentlichung eingegangen und zitiert.</b>'],['⚠️ Abmahnfrist','30.12.2026, 12:00 Uhr. Acht Tage einschließlich der Feiertage.'],['📌 Schutzschrift','Einreichung beim zentralen Schutzschriftenregister (§ 945a ZPO) wirkt für alle Gerichte.']]},
+ q:[
+  {q:'Gibt es für die „Beratungshonorare“ (Äußerung 4) eine zweite, unabhängige Quelle oder Unterlagen?',why:'Die Abmahnung greift Ä 4 an. In der Akte liegt bisher nur ein Gesprächsprotokoll (B5).',ans:'Ja. Ein zweiter Informant aus der Verwaltung hat die Zahlungen am 18.12. telefonisch bestätigt. Unterlagen hat er nicht. Vermerk anbei.',files:['Vermerk_Zweitquelle_18-12.pdf']},
+  {q:'Haben Sie Herrn Kessling am 15.12. auch telefonisch zu erreichen versucht? Wann genau?',why:'Die Chronologie erwähnt einen Anruf (B7), ein Beleg fehlt.',ans:'Ja, um 10:20 Uhr über sein Büro, nur Mailbox. Ich habe auf die Mail verwiesen. Anrufliste anbei.',files:['Anrufliste_15-12.pdf']},
+  {q:'Wie haben Sie das Verfahren Herrn Kessling zugeordnet? Hat die StA den Namen genannt?',why:'Die Pressemitteilung (B1) nennt keinen Namen. Die Identifizierung muss die Redaktion selbst tragen.',ans:'Den Namen hat die StA nicht genannt. Kessling ist aber das einzige Ratsmitglied mit Bauunternehmen, und er hat laut Ratsprotokoll vom 03.11. an der Vergabe-Abstimmung teilgenommen. Protokoll anbei.',files:['Ratsprotokoll_03-11.pdf']},
+ ],
+ qIntro:'Fragen an Redaktion und Autorin zu Quellen, Recherchedokumentation und Anhörung. Antworten und Uploads fließen als neue Aktenbestandteile in Analyse und Entwürfe.',
+ cl:{hi:'Guten Tag, Frau Lunde 👋',title:'Abmahnung Kessling zu Ihrem Artikel vom 19.12.',sub:'Elbtaler Rundschau · Kanzlei Brenner &amp; Kollegen',steps:[1,1,1,0,0],due:'30.12., 09:00 Uhr',status:'<b>Stand:</b> Herr Kessling verlangt über seine Anwälte eine Unterlassungserklärung bis 30.12., 12:00 Uhr. Wir bereiten die Zurückweisung und eine Schutzschrift vor. Dafür brauchen wir drei kurze Angaben aus Ihrer Recherche.'},
+ onAnswered:'✅ Die Redaktion hat alle 3 Fragen beantwortet, angelegt als <b>B8–B10</b>. Ä 4 stützt sich jetzt auf zwei Quellen, Anrufversuch und Namensherleitung sind belegt. Die Entwürfe sind ergänzt (grün markiert).',
+ greet:'Guten Morgen, Dr. Brenner. Die <b>Abmahnung</b> von Pfeil &amp; Hartung für Herrn Kessling ist am 22.12. eingegangen. Ich habe sie gegen die Akte geprüft: <b>5 Schwachstellen</b>, darunter die Behauptung fehlender Anhörung, obwohl RA Pfeil selbst Stellung genommen hat (B4). Frist: <b>30.12., 12:00 Uhr</b>. Entwürfe für Zurückweisung und Schutzschrift liegen vor.',
+ chat:[
+  {q:'Wo ist die Abmahnung am schwächsten?',k:['schwach','angreif'],a:()=>`Die 3 stärksten Punkte:<ul><li><b>„Nicht angehört“</b> (S. 3), dabei hat RA Pfeil am 17.12. Stellung genommen ${cite('B4')}</li><li><b>Verfahren bestritten</b> (S. 2) gegen StA-PM ${cite('B1')} und Bestätigung ${cite('B6')}</li><li><b>„Bestechung“</b> steht nicht im Artikel ${cite('ART')}</li></ul><button class="btn sec sm" onclick="go('weak')">Alle 5 ansehen →</button>`},
+  {q:'Wo sind wir angreifbar?',k:['risiko','angreifbar','schwäche'],a:()=>`Aus der Akte:<ul><li>Ä 4 stützt sich auf ${S.answered?'zwei Quellen ohne Dokumente':'eine anonyme Quelle'} ${cite('B5')}</li><li>Namensnennung: Die StA nannte keinen Namen ${cite('B1')}</li></ul>Bewertung und Vorgehen: Ihre Entscheidung.`},
+  {q:'Welche Fristen laufen?',k:['frist','wann'],a:()=>`<ul><li><b>30.12., 12:00 Uhr</b>: Frist der Abmahnung ${cite('ABM','S. 7')}</li><li><b>13.01.</b>: Stadtratssitzung, möglicher Folgebericht</li></ul>`},
+ ],
+ docs(){const c=this;return [
+  {name:'Zurückweisung der Abmahnung',ready:()=>S.answered,sendLbl:'Freigeben & versenden',sendMsg:'Demo: Zurückweisung per E-Mail und Fax an Pfeil & Hartung versendet ✓',
+   html:()=>`${pDocHead('Zurückweisung der Abmahnung','An Pfeil &amp; Hartung Rechtsanwälte · Ihr Zeichen PH-2212/26 · Ralf Kessling ./. Elbtal Medien GmbH &amp; Co. KG')}
+   ${P_('In vorbezeichneter Angelegenheit zeigen wir an, dass wir die Elbtal Medien GmbH &amp; Co. KG, Verlag der Elbtaler Rundschau, vertreten. Ihre Abmahnung vom 22.12.2026 weisen wir zurück. Eine Unterlassungserklärung wird nicht abgegeben.',[['ABM','S. 1–7']])}
+   <h4>1. Ermittlungsverfahren (Überschrift und erster Satz)</h4>
+   ${P_(`Die Staatsanwaltschaft Hohenstedt hat am 14.12.2026 mitgeteilt, dass sie gegen ein Mitglied des Stadtrats wegen des Verdachts der Vorteilsgewährung im Zusammenhang mit einer städtischen Auftragsvergabe ermittelt. Ihre Pressestelle hat am 16.12.2026 bestätigt, dass sich das Verfahren gegen einen Stadtrat richtet, der zugleich Bauunternehmer ist. Auf amtliche Mitteilungen der Staatsanwaltschaft darf die Presse in gesteigertem Maße vertrauen${fn('sta16')}.`,[['B1'],['B6']])}
+   ${S.answered?P_('Ihr Mandant ist das einzige Ratsmitglied, das ein Bauunternehmen führt, und hat an der Abstimmung über die Vergabe teilgenommen.',[['B10','S. 2']],'fresh'):gapP('<b>Antwort der Redaktion ausstehend (Frage 3):</b> Herleitung der Namensnennung. Absatz folgt erst, wenn ein Beleg in der Akte liegt.')}
+   ${pExtra(0,'1')}
+   <h4>2. Anhörung</h4>
+   ${P_(`Unsere Mandantin hat Ihren Mandanten vor der Veröffentlichung zu sämtlichen später berichteten Punkten angefragt; Sie haben für ihn Stellung genommen, und der Artikel gibt diese Stellungnahme wieder. Die Gelegenheit zur Stellungnahme ist damit gewahrt${fn('vdb13')}.`,[['B3'],['B4'],['ART']])}
+   ${S.answered?P_('Zusätzlich hat die Autorin am 15.12.2026 um 10:20 Uhr versucht, Ihren Mandanten telefonisch zu erreichen.',[['B9']],'fresh'):gapP('<b>Antwort der Redaktion ausstehend (Frage 2):</b> Beleg für den telefonischen Kontaktversuch.')}
+   ${pExtra(0,'2')}
+   <h4>3. „Beratungshonorare“ (Verdachtsäußerung)</h4>
+   ${P_('Die Äußerung ist als Verdacht gekennzeichnet („sollen“), beruht auf dokumentierter Recherche und stellt ihr die Stellungnahme Ihres Mandanten gegenüber. Der Artikel weist ausdrücklich auf die Unschuldsvermutung hin.',[['ART'],['B5'],...(S.answered?[['B8']]:[])])}
+   <h4>4. Kommentar</h4>${pExtra(0,'4')||P_('Der Satz „Ein Geschmäckle hat die Sache allemal“ steht in einem als Kommentar gekennzeichneten Absatz.',[['ART']])}
+   <h4>5. Wiedergabe des Artikels</h4>${pExtra(0,'5')||'<div class="gap" style="background:#f4f6fa;border-color:#c8d2e0;color:#5b6575">Noch leer. Vorschlag aus 🎯 Schwachstellen („Falsches Zitat“) übernehmen.</div>'}
+   <h4>6. Unterlassungserklärung und Kosten</h4>${pExtra(0,'6')}
+   ${P_('Ein Anspruch auf Erstattung der Kosten Ihrer Abmahnung besteht nicht.',[['ABM','S. 7']])}
+   <p style="margin-top:28px">Dr. Jonas Brenner<br>Rechtsanwalt</p>`,
+   anti:()=>[
+    {t:'Identifizierende Berichterstattung',d:`Die Abmahnung rügt die Namensnennung bisher nicht. Die Gegenseite könnte aber geltend machen, die StA habe keinen Namen genannt. Maßstab: eigenständige Prüfung der Redaktion${fn('sta16')}.`,src:[['B1']]},
+    {t:'Mindestbestand an Beweistatsachen für Ä 4',d:`Bisher pauschal bestritten. Ein konkreter Angriff würde auf die Quellenlage zielen${fn('vdb13')}. Quelleninhalte nicht im Schreiben offenlegen.`,src:[['B5']]},
+    {t:'Spätere Einstellung des Verfahrens',d:`Nicht Teil des aktuellen Streits. Bei Einstellung käme statt eines Widerrufs ein Nachtrag in Betracht${fn('nach14')}.`},
+   ]},
+  {name:'Schutzschrift (§ 945a ZPO)',ready:()=>S.answered,sendLbl:'Im Register einreichen',sendMsg:'Demo: Schutzschrift beim zentralen Schutzschriftenregister eingereicht ✓',
+   html:()=>`${pDocHead('Schutzschrift','In einem etwaigen einstweiligen Verfügungsverfahren Ralf Kessling (möglicher Antragsteller) ./. Elbtal Medien GmbH &amp; Co. KG (mögliche Antragsgegnerin) · zur Einreichung beim zentralen Schutzschriftenregister')}
+   ${P_('Es wird beantragt, einen etwaigen Antrag auf Erlass einer einstweiligen Verfügung zurückzuweisen, hilfsweise nicht ohne mündliche Verhandlung zu entscheiden.',[['ABM','S. 7']])}
+   <h4>I. Sachverhalt</h4>
+   ${P_('Die Antragsgegnerin verlegt die Elbtaler Rundschau. Am 19.12.2026 berichtete sie in Print und online über die Vergabe des Neubaus der Sporthalle Nord.',[['ART']])}
+   ${P_('Die Staatsanwaltschaft Hohenstedt hatte am 14.12.2026 ein Ermittlungsverfahren gegen ein Ratsmitglied wegen des Verdachts der Vorteilsgewährung mitgeteilt und am 16.12.2026 bestätigt, dass es sich um einen Stadtrat handelt, der zugleich Bauunternehmer ist.',[['B1'],['B6']])}
+   ${P_('Den Zuschlag über rund 2,4 Mio. EUR erhielt die Kessling Bau GmbH; ein Mitbewerber hatte rund 180.000 EUR günstiger angeboten.',[['B2','S. 3']])}
+   ${P_('Am 15.12.2026 um 10:05 Uhr bat die Autorin den möglichen Antragsteller zu fünf Punkten um Stellungnahme bis 17.12.2026, 18:00 Uhr. Sein Rechtsanwalt nahm am 17.12.2026 um 16:40 Uhr Stellung; der Artikel gibt dies wieder.',[['B3'],['B4'],['ART']])}
+   ${S.answered?P_('Für die Angabe zu den „Beratungshonoraren“ liegen der Redaktion zwei voneinander unabhängige Quellen vor.',[['B5'],['B8']],'fresh'):gapP('<b>Antwort der Redaktion ausstehend (Frage 1):</b> Quellenlage zu Ä 4.')}
+   ${P_('Mit Schreiben vom 22.12.2026 mahnte der mögliche Antragsteller die Antragsgegnerin ab und setzte eine Frist bis 30.12.2026, 12:00 Uhr.',[['ABM','S. 1–7']])}
+   <h4>II. Rechtliche Würdigung</h4>
+   ${P_(`Die Angaben zum Ermittlungsverfahren und zur Vergabe sind wahr. Sie beruhen auf einer amtlichen Mitteilung${fn('sta16')} und auf dem öffentlichen Vergabevermerk.`,[['B1'],['B2']])}
+   ${P_(`Die Verdachtsäußerung genügt den Anforderungen an eine zulässige Verdachtsberichterstattung${fn('vdb13')}: Sie ist als Verdacht gekennzeichnet, der Betroffene wurde angehört, seine Stellungnahme wird wiedergegeben.`,[['ART'],['B3'],['B4']])}
+   ${P_(`Der Kommentarsatz ist ein Werturteil${fn('npd82')}.`,[['ART']])}
+   <h4>III. Glaubhaftmachung</h4>
+   ${gapP('<b>Eidesstattliche Versicherung der Autorin:</b> liegt noch nicht in der Akte. Sie wird erst aufgenommen, wenn sie unterzeichnet vorliegt.')}
+   <p style="margin-top:28px">Dr. Jonas Brenner<br>Rechtsanwalt</p>`,
+   anti:()=>[
+    {t:'Vergleichbarkeit der Angebote',d:'Die Gegenseite könnte vortragen, das günstigere Angebot sei nicht gleichwertig gewesen. Der Vergabevermerk enthält eine Wertungsmatrix (S. 4), die das Thema berührt.',src:[['B2','S. 4']]},
+    {t:'Mehrdeutigkeit der Überschrift',d:`Die Gegenseite könnte die Überschrift als Schuldvorwurf deuten. Bei Unterlassungsansprüchen werden auch belastende Deutungen zugrunde gelegt${fn('stolpe')}.`,src:[['ART']]},
+   ]},
+ ]},
+};
+
+/* ---------- Fall B: Kontur – Gegendarstellungsverlangen ---------- */
+P.vandersee={
+ icon:'✍️',short:'Kontur Magazin',t:'Kontur Verlag GmbH ./. Vandersee',sub:'Gegendarstellung · § 11 HmbPresseG · Prüfung und Zurückweisung',
+ mini:'Mandant: Kontur Verlag GmbH, Hamburg<br>Gegner: Tobias Vandersee, vertr. d. RA Dr. Wilms<br>Akte BK-2026/0398',
+ status:'Verlangen geprüft',frist:'05.01. (intern)',hint:'3 Formmängel · 3 Inhaltsmängel',
+ who:'Jana Ostrowski (Autorin)',qSent:'21.12.',angLabel:'Gegendarstellung verlangt',
+ titles:{weak:'Prüfung des Gegendarstellungsverlangens',questions:'Fragen an Redaktion',draft:'Entwurf: Zurückweisungsschreiben'},
+ nav(){return [['overview','📋 Übersicht'],['stmt','🔍 Äußerungsanalyse'],['weak','🎯 Prüfung Gegendarstellung',(5-this.wsp().filter(w=>S.added.has(w.id)).length)||'✓'],['map','🧠 Argumentationskarte'],['timeline','🕑 Zeitstrahl'],['evidence','📎 Akte',S.answered?11:8,'b'],['questions','💬 Fragen an Redaktion',S.answered?'✓':'3'],['draft','✍️ Zurückweisungsschreiben']]},
+ ex:{
+  ART:{t:'Porträt „Nach dem Stern“, Kontur 10/2026, S. 48–53',d:'02.10.2026',p:6,src:'Redaktion',bl:'1–6'},
+  GD:{t:'Gegendarstellungsverlangen mit Gegendarstellungstext (4 Punkte)',d:'11.12.2026, Eingang 14.12.',p:4,src:'Posteingang Verlag',bl:'7–10'},
+  B1:{t:'Instagram-Post Vandersee zum Artikel (Screenshot)',d:'02.10.2026',p:1,src:'Redaktion',bl:'11'},
+  B2:{t:'Insolvenzbekanntmachung Amtsgericht (Fennel Gastro GmbH)',d:'14.11.2025',p:1,src:'Redaktion',bl:'12'},
+  B3:{t:'Gesprächsnotizen mit drei ehemaligen Mitarbeitenden',d:'Aug. 2026',p:5,src:'Redaktion · vertraulich',bl:'13–17'},
+  B4:{t:'Anfrage an Vandersee vor Erscheinen + Antwort seines Managements',d:'15./18.09.2026',p:2,src:'Redaktion',bl:'18–19'},
+  B5:{t:'Zeichenzählung: beanstandete Passagen vs. Gegendarstellungstext',d:'21.12.2026',p:1,src:'Kanzlei',bl:'20'},
+  B6:{t:'Vollmacht RA Dr. Wilms (Kopie)',d:'09.12.2026',p:1,src:'Posteingang Verlag',bl:'21'},
+ },
+ newex:{
+  B7:{t:'E-Mail Pressestelle Sender: „Staffel mit sechs Folgen, keine Verlängerung“',d:'24.09.2026',p:1,src:'Redaktions-App · NEU',bl:'22'},
+  B8:{t:'Datierte Gesprächsprotokolle Brigade (3 Personen, Zitate freigegeben)',d:'Aug. 2026',p:4,src:'Redaktions-App · NEU',bl:'23–26'},
+  B9:{t:'Recherchevermerk Insolvenzantrag (Registerabruf)',d:'20.09.2026',p:1,src:'Redaktions-App · NEU',bl:'27'},
+ },
+ pages:{
+  GD:`<p><b>Gegendarstellungsverlangen</b> · RA Dr. Wilms für Herrn Tobias Vandersee · <mark>unterzeichnet: Dr. Wilms (Rechtsanwalt)</mark></p><p><b>Gegendarstellung</b> zu „Nach dem Stern“, Kontur 10/2026:</p><p>1. „Kontur erweckt den Eindruck, das Küchenteam habe wegen meines Führungsstils gekündigt. Hierzu stelle ich fest: Das ist falsch.“</p><p>2. „<mark>Meine Küche war nicht uninspiriert.</mark>“</p><p>3. „Ich habe das Fennel nicht wegen finanzieller Schwierigkeiten geschlossen. <mark>Einen Insolvenzantrag gab es nicht.</mark>“</p><p>4. „Die Sendung ‚Vandersee kocht‘ wurde nicht abgesetzt. Es waren von Anfang an sechs Folgen vereinbart. <mark>Die diffamierende Darstellung von Kontur</mark> entbehrt jeder Grundlage.“</p><p style="font-family:Inter;font-size:12px;color:#888">Hamburg, 11.12.2026 · 1.850 Zeichen</p>`,
+  B2:`<p style="font-family:Inter;font-size:12px;color:#888">Insolvenzbekanntmachung · 14.11.2025</p><p>In dem Insolvenzantragsverfahren über das Vermögen der <mark>Fennel Gastro GmbH</mark> (Geschäftsführer: Tobias Vandersee) … vorläufige Insolvenzverwaltung angeordnet …</p>`,
+  B1:`<p style="font-family:Inter;font-size:12px;color:#888">Instagram · @tobias.vandersee · 02.10.2026, 19:12</p><p>„<mark>Habe gerade den Kontur-Artikel gelesen.</mark> Schade, dass man lieber Gerüchte druckt …“</p>`,
+ },
+ stm(){return [
+  {n:1,k:'vert',ang:true,t:'„Ende 2025 schloss Vandersee das ‚Fennel‘, wenige Wochen nach einem Insolvenzantrag.“',beleg:'Stark: Insolvenzbekanntmachung (B2)'+(S.answered?', Registerabruf (B9).':'.'),ana:'Wahre Tatsachenbehauptung. Punkt 3 der Gegendarstellung bestreitet den Insolvenzantrag. Das widerspricht der amtlichen Bekanntmachung.',ev:[['B2','','Insolvenzantragsverfahren Fennel Gastro GmbH'],...(S.answered?[['B9','','Registerabruf vom 20.09.2026']]:[])]},
+  {n:2,k:'vert',ang:true,t:'„Kurz darauf verließ fast die gesamte Küchenbrigade das Restaurant.“',beleg:S.answered?'Stark: datierte, freigegebene Protokolle (B8).':'Mittel: Gesprächsnotizen von drei Personen (B3), teils undatiert.',ana:'Offene Tatsachenbehauptung ohne Aussage zum Grund. Die Gegendarstellung (Punkt 1) richtet sich gegen einen angeblich verdeckten Eindruck („Führungsstil“). Maßstab: unabweisliche Schlussfolgerung'+fn('gd07')+'.',ev:[['B3','S. 1–5','Drei ehemalige Mitarbeitende'],...(S.answered?[['B8','','Datierte Protokolle, Zitate freigegeben']]:[])]},
+  {n:3,k:'meinung',ang:true,t:'„Die Küche: ambitioniert, aber zuletzt seltsam uninspiriert.“',beleg:'Kein Beweis nötig: kritisches Werturteil.',ana:'Werturteil. Eine Gegendarstellung ist nur gegen Tatsachenbehauptungen zulässig'+fn('gd16')+'.',ev:[['ART','S. 50','Restaurantkritik im Porträt']]},
+  {n:4,k:S.answered?'vert':'teil',ang:true,t:'„Sein Fernsehformat ‚Vandersee kocht‘ wurde nach sechs Folgen abgesetzt.“',beleg:S.answered?'Mittel: Sender bestätigt sechs Folgen und keine Verlängerung (B7). „Abgesetzt“ bleibt zugespitzt.':'Dünn: Quelle für „abgesetzt“ in der Akte nicht dokumentiert.',ana:'Tatsachenkern. Hier hat die Gegendarstellung (Punkt 4) einen plausiblen Kern: „von Anfang an sechs Folgen“. Denkanstoß: Formulierung „nicht verlängert“ wäre präziser gewesen.',ev:S.answered?[['B7','','Sender: Staffel mit sechs Folgen, keine Verlängerung']]:[]},
+  {n:5,k:'vert',ang:false,t:'„Auf unsere Anfrage ließ Vandersee über sein Management ausrichten, er blicke ‚nach vorn‘.“',beleg:'Stark: Anfrage und Antwort (B4).',ana:'Belegt die Anhörung vor Erscheinen. Nicht Gegenstand der Gegendarstellung.',ev:[['B4','','Anfrage 15.09., Antwort 18.09.']]},
+ ]},
+ stmtIntro:'Welche Aussagen des Porträts kann der Verlag gegenüber dem Gegendarstellungsverlangen verteidigen? Jede Passage ist gegen die Akte geprüft.',
+ stmtSum(){return `Drei der vier angegriffenen Passagen sind belegte Tatsachen oder Werturteile. Ä 4 hat einen Tatsachenkern, den die Gegenseite in einer neuen, formgerechten Fassung erneut geltend machen könnte.`},
+ article(){return `<div class="src">Kontur · Ausgabe 10/2026 · S. 48–53 · von Jana Ostrowski · <b>erschienen 02.10.2026</b></div>
+  <h2>Nach dem Stern</h2>
+  <p class="lead">Tobias Vandersee war der Shootingstar der Hamburger Küche. Ein Porträt über Aufstieg und Brüche.</p>
+  <p>${pws(1)}Ende 2025 schloss Vandersee das „Fennel“, wenige Wochen nach einem Insolvenzantrag.${we(1)} ${pws(2)}Kurz darauf verließ fast die gesamte Küchenbrigade das Restaurant.${we(2)}</p>
+  <p>${pws(3)}Die Küche: ambitioniert, aber zuletzt seltsam uninspiriert.${we(3)}</p>
+  <p>${pws(4)}Sein Fernsehformat „Vandersee kocht“ wurde nach sechs Folgen abgesetzt.${we(4)}</p>
+  <p>${pws(5)}Auf unsere Anfrage ließ Vandersee über sein Management ausrichten, er blicke „nach vorn“.${we(5)}</p>`},
+ alerts(){return [{c:'amber',i:'✍️',h:`<b>Gegendarstellungsverlangen vom 11.12.2026</b> (Eingang 14.12.). Formal und inhaltlich geprüft: <b>3 Formmängel, 3 Inhaltsmängel</b>, Unverzüglichkeit fraglich, 1 Punkt mit plausiblem Tatsachenkern. Zurückweisungsschreiben ${S.answered?'<b>fertig zur Prüfung</b>':'als Entwurf, 3 Rückfragen offen'}.`,go:'weak'}]},
+ stats(){return [['Punkte der Gegendarstellung','4','gegen 4 Passagen'],['Formale Prüfpunkte','3 ✗ · 1 ⚠','von 7'],['Inhaltliche Prüfpunkte','3 ✗ · 1 ⚠','von 4 Punkten'],['Zeitersparnis','~4 Std.','ggü. manueller Prüfung']]},
+ pipe:[['Anfrage<br>15.09.','done'],['Erscheinen<br>02.10.','done'],['Kenntnis<br>02.10.','done'],['Verlangen<br>14.12.','done'],['Prüfung<br>21.12.','done'],['Zurückweisung<br>bis 05.01.','cur'],['ggf. eV-Antrag<br>Gegenseite','']],
+ sv(){return `Kontur veröffentlichte in Ausgabe 10/2026 (erschienen 02.10.2026) ein Porträt über den Koch Tobias Vandersee ${cite('ART')}. Vor Erscheinen wurde er angefragt; sein Management antwortete ausweichend ${cite('B4')}. Am Erscheinungstag kommentierte er den Artikel auf Instagram ${cite('B1')}.<br><br>
+  Am 14.12.2026 ging das Gegendarstellungsverlangen ein, datiert 11.12. und <b>nur von seinem Rechtsanwalt unterzeichnet</b> ${cite('GD')} ${cite('B6')}. Es umfasst vier Punkte und rund 1.850 Zeichen; die beanstandeten Passagen haben rund 640 Zeichen ${cite('B5')}.<br><br>
+  Inhaltlich richtet sich Punkt 1 gegen einen verdeckten Eindruck; dafür gilt der Maßstab der unabweislichen Schlussfolgerung${fn('gd07')}. Punkt 2 wendet sich gegen ein Werturteil; dagegen gibt es keine Gegendarstellung${fn('gd16')}. Punkt 3 bestreitet einen Insolvenzantrag, den die amtliche Bekanntmachung ausweist ${cite('B2')}. Punkt 4 hat einen Tatsachenkern, enthält aber den wertenden Zusatz „diffamierende Darstellung“ ${cite('GD','Pkt. 4')}.<br><br>
+  <b>Offene Punkte aus der Akte:</b> ${S.answered?'Quelle zu „abgesetzt“ (B7), datierte Protokolle (B8) und Registerabruf (B9) liegen vor.':'Quelle für „abgesetzt“, Datierung der Gesprächsnotizen, Recherchevermerk zum Insolvenzantrag. Rückfragen an die Redaktion laufen.'}`},
+ feed(){return [...(S.answered?[['soeben','✅ Redaktion hat 3 Fragen beantwortet · B7–B9 angelegt · Entwurf aktualisiert']]:[]),['21.12.','🔎 Prüfraster § 11 HmbPresseG ausgefüllt · 3 Fragen an Redaktion'],['14.12.','📨 Gegendarstellungsverlangen (4 S.) eingegangen'],['02.10.','📡 Instagram-Post Vandersee zum Artikel'],['02.10.','📰 Kontur 10/2026 erschienen']]},
+ weakTop(){const ok='<span class="pill p-green">✓</span>',no='<span class="pill p-red">✗</span>',mid='<span class="pill p-amber">⚠</span>';
+  const F=[[no,'Unterzeichnung durch den Betroffenen','Nur RA Dr. Wilms hat unterzeichnet (GD S. 4); Vollmacht (B6) ersetzt die Unterschrift des Betroffenen nach überwiegender Auffassung nicht.'],[mid,'Unverzüglichkeit','Kenntnis spätestens 02.10. (B1), Zuleitung 14.12.: rund zehn Wochen.'],[ok,'Höchstfrist','Innerhalb von drei Monaten nach Erscheinen zugegangen.'],[no,'Angemessener Umfang','~1.850 Zeichen Gegendarstellung gegen ~640 Zeichen beanstandeter Text (B5).'],[ok,'Schriftform / Bezug auf Erstmitteilung','Gegeben.'],[no,'Keine Zusätze','Punkt 4 enthält „diffamierende Darstellung“.'],[ok,'Zuleitung an Verlag/Redaktion','Gegeben (GD S. 1).']];
+  const I=[[no,'Pkt. 1 · verdeckte Aussage','Kein unabweislicher Schluss auf „Führungsstil“[[fn:gd07]].'],[no,'Pkt. 2 · Werturteil','Gegen Meinungsäußerungen keine Gegendarstellung[[fn:gd16]].'],[no,'Pkt. 3 · offensichtlich unwahr','Widerspricht der Insolvenzbekanntmachung (B2).'],[mid,'Pkt. 4 · Tatsachenkern','„Sechs Folgen vereinbart“ plausibel; wertender Zusatz.']];
+  const row=r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td style="color:#4b5565">${fnTok(r[2])}</td></tr>`;
+  return `<div class="grid g11"><div class="card"><h3>📋 Formelle Anforderungen (§ 11 HmbPresseG)</h3><table class="chk">${F.map(row).join('')}</table></div><div class="card"><h3>📋 Inhaltliche Anforderungen</h3><table class="chk">${I.map(row).join('')}</table><div class="ai" style="margin-top:10px;padding:10px 12px"><div class="lbl">✨ Denkanstoß</div>Nach überwiegender Praxis muss der Verlag eine teilweise unzulässige Gegendarstellung nicht in Teilen abdrucken („Alles-oder-nichts“). Ob ein Hinweis auf Punkt 4 sinnvoll ist, entscheiden Sie.</div></div></div>`},
+ wsp(){return [
+  {id:'g1',sev:'high',doc:0,sec:'1',type:'Formmangel',t:'Nicht vom Betroffenen unterzeichnet',d:'Das Verlangen und der Gegendarstellungstext tragen nur die Unterschrift von RA Dr. Wilms (GD S. 4). Beigefügt ist eine Vollmacht (B6).',c:[['GD','S. 4'],['B6']],txt:'Die Gegendarstellung ist nicht von Herrn Vandersee selbst, sondern ausschließlich von Ihnen als Rechtsanwalt unterzeichnet. Die beigefügte Vollmacht ersetzt die Unterzeichnung durch den Betroffenen nicht.'},
+  {id:'g2',sev:'high',doc:0,sec:'1',type:'Formmangel',t:'Nicht unverzüglich: rund zehn Wochen nach nachweislicher Kenntnis',d:'Herr Vandersee kommentierte den Artikel am Erscheinungstag (B1). Das Verlangen ging erst am 14.12. ein (GD).',c:[['B1'],['GD']],txt:'Ihr Mandant hatte nachweislich am 02.10.2026 Kenntnis von dem Beitrag; er hat ihn an diesem Tag öffentlich kommentiert. Das Verlangen ist erst am 14.12.2026 eingegangen und damit nicht unverzüglich.'},
+  {id:'g3',sev:'high',doc:0,sec:'2',type:'Inhaltsmangel',t:'Punkt 2 richtet sich gegen ein Werturteil',d:'„Seltsam uninspiriert“ ist eine kritische Bewertung, keine Tatsachenbehauptung. Dagegen ist eine Gegendarstellung nicht zulässig[[fn:gd16]].',c:[['GD','Pkt. 2'],['ART','S. 50']],txt:'Punkt 2 wendet sich gegen die Bewertung der Küche als „uninspiriert“. Dabei handelt es sich um ein Werturteil, gegen das eine Gegendarstellung nicht verlangt werden kann[[fn:gd16]].'},
+  {id:'g4',sev:'high',doc:0,sec:'2',type:'Inhaltsmangel',t:'Punkt 3 ist offensichtlich unwahr',d:'Die Gegendarstellung bestreitet einen Insolvenzantrag. Die amtliche Bekanntmachung vom 14.11.2025 weist ein Insolvenzantragsverfahren über die Fennel Gastro GmbH aus (B2).',c:[['GD','Pkt. 3'],['B2']],txt:'Die Erklärung in Punkt 3, einen Insolvenzantrag habe es nicht gegeben, ist durch die öffentliche Bekanntmachung vom 14.11.2025 widerlegt. An der Verbreitung offensichtlich unwahrer Erklärungen besteht kein berechtigtes Interesse.'},
+  {id:'g5',sev:'med',doc:0,sec:'2',type:'Inhaltsmangel',t:'Punkt 1 konstruiert eine verdeckte Aussage',d:'Der Artikel sagt nichts über Gründe für den Weggang der Brigade. Der Schluss auf den „Führungsstil“ drängt sich nicht unabweislich auf[[fn:gd07]].',c:[['GD','Pkt. 1'],['ART','S. 49']],txt:'Punkt 1 richtet sich gegen einen Eindruck, den der Beitrag nicht erweckt. Der Artikel teilt mit, dass die Brigade das Restaurant verließ, nicht aber, aus welchen Gründen. Eine verdeckte Aussage liegt nur vor, wenn sie sich dem Leser als unabweisliche Schlussfolgerung aufdrängt[[fn:gd07]].'},
+ ]},
+ weakTitle:'Prüfung des Gegendarstellungsverlangens (11.12.2026)',weakH:'Mängel des Verlangens',
+ weakIntro:'Formelle und inhaltliche Anforderungen nach § 11 HmbPresseG als Prüfraster, jeweils gegen die Akte abgeglichen. Kein Gutachten: Die Raster zeigen, was die Akte hergibt, die Bewertung bleibt beim Anwalt.',
+ red(){return [
+  {t:'Punkt 4: plausibler Tatsachenkern',d:S.answered?'Der Sender bestätigt sechs Folgen ohne Verlängerung (B7). „Abgesetzt“ ist zugespitzt, eine bereinigte Gegendarstellung nur zu Punkt 4 wäre ernst zu nehmen.':'Quelle für „abgesetzt“ fehlt in der Akte (Frage 1).',st:S.answered?'weak':'open'},
+  {t:'Neue, formgerechte Fassung',d:'Formmängel lassen sich durch ein neues Verlangen beheben. Unverzüglichkeit bleibt dann das Hauptthema.',st:'weak'},
+  {t:'Belege zur Brigade (Ä 2)',d:S.answered?'Datierte Protokolle liegen vor (B8).':'Notizen teils undatiert (B3), Frage 2.',st:S.answered?'ok':'open'},
+  {t:'Hinweis auf Punkt 4 im Schreiben?',d:'Ob der Verlag einen freiwilligen Hinweis oder eine Korrektur zu Punkt 4 anbietet, ist eine redaktionelle und anwaltliche Entscheidung.',st:'legal'},
+ ]},
+ mapIntro:'Prüfungsstruktur der Gegendarstellung: formelle Mängel, inhaltliche Mängel und der Punkt mit Tatsachenkern. Knoten anklicken.',
+ map(){return [
+  {id:'r',x:550,y:320,l:'Gegendarstellung zurückweisen',k:'root',d:'Ziel: kein Abdruck des verlangten Textes.'},
+  {id:'b1',x:290,y:170,l:'1 · Formelle Mängel',k:'branch',p:'r'},{id:'b2',x:810,y:170,l:'2 · Inhaltliche Mängel',k:'branch',p:'r'},{id:'b3',x:790,y:480,l:'3 · Punkt 4 (Kern)',k:'branch',p:'r'},{id:'b4',x:300,y:470,l:'4 · Alles-oder-nichts',k:'branch',p:'r'},
+  {id:'a1',x:120,y:70,l:'★ Nur RA unterzeichnet',k:'star',p:'b1',d:this.wsp()[0].d},{id:'a2',x:380,y:60,l:'★ ~10 Wochen · B1',k:'star',p:'b1',d:this.wsp()[1].d},{id:'a3',x:110,y:220,l:'Umfang 1.850 vs. 640 · B5',k:'ok',p:'b1',d:cite('B5')},
+  {id:'c1',x:680,y:55,l:'★ Pkt. 2: Werturteil',k:'star',p:'b2',d:fnTok(this.wsp()[2].d)},{id:'c2',x:960,y:80,l:'★ Pkt. 3: Insolvenz · B2',k:'star',p:'b2',d:this.wsp()[3].d},{id:'c3',x:980,y:180,l:'Pkt. 1: verdeckt',k:'ok',p:'b2',d:fnTok(this.wsp()[4].d)},
+  {id:'d1',x:990,y:430,l:S.answered?'Sender: 6 Folgen · B7':'Quelle „abgesetzt“? → Frage 1',k:S.answered?'ok':'open',p:'b3',d:S.answered?cite('B7'):'Rückfrage an die Redaktion läuft.'},{id:'d2',x:980,y:540,l:'✗ Zusatz „diffamierend“',k:'them',p:'b3',d:cite('GD','Pkt. 4')},
+  {id:'e1',x:110,y:400,l:'Kein Teilabdruck nötig',k:'ok',p:'b4',d:'Überwiegende Praxis; Denkanstoß, keine Bewertung.'},{id:'e2',x:150,y:560,l:'Hinweis zu Pkt. 4?',k:'legal',p:'b4',d:'Ihre Entscheidung.'},
+ ]},
+ monitor(){return ''},
+ tl(){return {start:'2026-09-10',days:120,lanes:{R:'Redaktion',V:'Vandersee / Anwalt',K:'Kanzlei'},ticks:['2026-09-15','2026-10-01','2026-11-01','2026-12-01','2027-01-01'],
+  ev:[['2026-09-15','R','Anfrage','B4',0],['2026-09-18','V','Antwort Mgmt.','B4',0],['2026-10-02','R','Erscheinen 10/2026','ART',1,'start'],['2026-10-02','V','Instagram-Post','B1',1,'start'],['2026-12-14','V','Verlangen ⚠','GD',0,'end'],['2026-12-21','K','Prüfung','B5',0],['2027-01-05','K','Zurückweisung','',1],...(S.answered?[['2026-12-29','R','Antworten (B7–9)','B7',2,'end']]:[])],
+  bands:[['2026-10-02','2026-12-14','V','#d64545','Kenntnis → Verlangen: ~10 Wochen',42]]}},
+ tlCards(){return [['⚠️ Unverzüglichkeit','Kenntnis spätestens 02.10. (Instagram-Post), Eingang 14.12.: <b>rund zehn Wochen</b>.'],['✅ Höchstfrist','Eingang innerhalb von drei Monaten nach Erscheinen.'],['✅ Anhörung vor Erscheinen','Anfrage 15.09., Antwort des Managements 18.09.']]},
+ q:[
+  {q:'Worauf stützt sich „abgesetzt“ beim Fernsehformat? Gibt es eine Auskunft des Senders?',why:'Punkt 4 der Gegendarstellung hat einen plausiblen Kern. In der Akte fehlt die Quelle.',ans:'Die Pressestelle des Senders hat mir am 24.09. geschrieben: Staffel mit sechs Folgen, keine Verlängerung. „Abgesetzt“ war meine Zuspitzung. Mail anbei.',files:['Sender_Mail_24-09.pdf']},
+  {q:'Sind die Gespräche mit der ehemaligen Brigade datiert und die Zitate freigegeben?',why:'Ä 2 ist angegriffen. Die Notizen (B3) sind teils undatiert.',ans:'Ja, drei Gespräche zwischen 04. und 19.08., alle Zitate per Mail freigegeben. Protokolle anbei.',files:['Protokolle_Brigade.pdf']},
+  {q:'Wie haben Sie den Insolvenzantrag recherchiert?',why:'Punkt 3 bestreitet den Antrag. Ein Recherchevermerk sichert die Herkunft.',ans:'Registerabruf am 20.09., Bekanntmachung zur Fennel Gastro GmbH. Vermerk anbei.',files:['Vermerk_Register_20-09.pdf']},
+ ],
+ qIntro:'Fragen an die Autorin zu Quellen und Recherchedokumentation. Antworten fließen als neue Aktenbestandteile in Prüfraster und Entwurf.',
+ cl:{hi:'Guten Tag, Frau Ostrowski 👋',title:'Gegendarstellung Vandersee zu „Nach dem Stern“',sub:'Kontur 10/2026 · Kanzlei Brenner &amp; Kollegen',steps:[1,1,1,0,0],due:'04. Januar',status:'<b>Stand:</b> Herr Vandersee verlangt über seinen Anwalt eine Gegendarstellung zu vier Punkten. Wir bereiten die Zurückweisung vor. Für die Akte brauchen wir drei Angaben zu Ihren Quellen.'},
+ onAnswered:'✅ Die Autorin hat alle 3 Fragen beantwortet, angelegt als <b>B7–B9</b>. Punkt 4 ist jetzt eingeordnet: Der Sender bestätigt sechs Folgen ohne Verlängerung, „abgesetzt“ war zugespitzt. Der Entwurf ist ergänzt (grün markiert).',
+ greet:'Guten Morgen, Dr. Brenner. Das <b>Gegendarstellungsverlangen</b> von Herrn Vandersee (Eingang 14.12.) ist gegen § 11 HmbPresseG und die Akte geprüft: <b>3 Formmängel</b>, darunter die fehlende Unterschrift des Betroffenen, fragliche Unverzüglichkeit und <b>3 Inhaltsmängel</b>. Punkt 4 hat einen plausiblen Tatsachenkern.',
+ chat:[
+  {q:'Welche Formmängel hat das Verlangen?',k:['form','mängel'],a:()=>`<ul><li>Nur vom Anwalt unterzeichnet ${cite('GD','S. 4')}</li><li>Unverzüglichkeit fraglich: rund zehn Wochen nach Kenntnis ${cite('B1')}</li><li>Umfang ~1.850 vs. ~640 Zeichen ${cite('B5')}</li><li>Wertender Zusatz in Punkt 4 ${cite('GD','Pkt. 4')}</li></ul><button class="btn sec sm" onclick="go('weak')">Prüfraster ansehen →</button>`},
+  {q:'Wo sind wir angreifbar?',k:['risiko','angreifbar'],a:()=>`Punkt 4: „von Anfang an sechs Folgen“ ist plausibel. ${S.answered?'Der Sender bestätigt das '+cite('B7')+'.':'Die Quelle für „abgesetzt“ fehlt in der Akte.'} Eine bereinigte Fassung nur zu Punkt 4 wäre ernst zu nehmen.`},
+  {q:'Fasse das Verlangen zusammen',k:['zusammen'],a:()=>`Vier Punkte ${cite('GD')}: (1) verdeckter Eindruck „Führungsstil“, (2) Küche nicht uninspiriert, (3) kein Insolvenzantrag, (4) Sendung nicht abgesetzt.`},
+ ],
+ docs(){return [
+  {name:'Zurückweisungsschreiben',ready:()=>S.answered,sendLbl:'Freigeben & versenden',sendMsg:'Demo: Zurückweisung an RA Dr. Wilms versendet ✓',
+   html:()=>`${pDocHead('Zurückweisung des Gegendarstellungsverlangens','An RA Dr. Wilms · Tobias Vandersee ./. Kontur Verlag GmbH · Ihr Schreiben vom 11.12.2026')}
+   ${P_('Wir vertreten die Kontur Verlag GmbH. Das Verlangen Ihres Mandanten auf Abdruck der mit Schreiben vom 11.12.2026 übersandten Gegendarstellung zum Beitrag „Nach dem Stern“ (Kontur 10/2026) weisen wir zurück.',[['GD','S. 1–4'],['ART']])}
+   <h4>1. Formelle Anforderungen</h4>
+   ${pExtra(0,'1')||gapP('Formmängel aus 🎯 Prüfung übernehmen (Unterzeichnung, Unverzüglichkeit).')}
+   ${P_('Die Gegendarstellung umfasst rund 1.850 Zeichen, die beanstandeten Passagen rund 640 Zeichen. Der Umfang ist nicht angemessen.',[['B5']])}
+   <h4>2. Inhaltliche Anforderungen</h4>
+   ${pExtra(0,'2')||gapP('Inhaltsmängel aus 🎯 Prüfung übernehmen (Punkte 1 bis 3).')}
+   ${P_('Punkt 4 enthält mit der Wendung „diffamierende Darstellung“ einen wertenden Zusatz, der in einer Gegendarstellung nicht zulässig ist.',[['GD','Pkt. 4']])}
+   ${S.answered?P_('Eine Gegendarstellung, die in Teilen unzulässig ist, muss nicht abgedruckt werden. Der Verlag ist auch nicht verpflichtet, einzelne Teile herauszulösen.',[['GD']],'fresh'):gapP('<b>Antwort der Redaktion ausstehend (Frage 1):</b> Quelle zu Punkt 4. Absatz folgt, wenn ein Beleg in der Akte liegt.')}
+   <p style="margin-top:28px">Dr. Jonas Brenner<br>Rechtsanwalt</p>`,
+   anti:()=>[
+    {t:'Neues, formgerechtes Verlangen nur zu Punkt 4',d:'Die Gegenseite könnte die Formmängel beheben und sich auf Punkt 4 beschränken. Dann kommt es vor allem auf die Unverzüglichkeit an.',src:[['GD','Pkt. 4'],...(S.answered?[['B7']]:[])]},
+    {t:'Antrag auf einstweilige Verfügung beim LG Hamburg',d:'Möglich, ist aber nicht angekündigt. Nicht in den Entwurf aufgenommen.'},
+    {t:'Punkt 1 als offene statt verdeckte Aussage',d:`Die Gegenseite könnte argumentieren, der Artikel lege den Grund nahe. Maßstab bleibt die unabweisliche Schlussfolgerung${fn('gd07')}.`,src:[['ART','S. 49']]},
+   ]},
+ ]},
+};
+
+/* ---------- Fall C: DER LOTSE – Vorabprüfung (neues Modul) ---------- */
+P.aquavera={
+ icon:'🔎',short:'DER LOTSE · Vorabprüfung',t:'Lotse Medien GmbH · Vorabprüfung „Das Filter-Versprechen“',sub:'Vorabprüfung · investigativer Beitrag über Unternehmen und CEO',
+ mini:'Mandant: Lotse Medien GmbH (DER LOTSE)<br>Betroffen: AquaVera Filtertechnik AG, CEO Dr. Henrik Sollmann<br>Akte BK-2026/0421',
+ status:'Manuskript geprüft',frist:'05.01. Konfrontation',hint:'8 Passagen · 2 hohes Risiko',
+ who:'Lena Brauer (Autorin)',qSent:'21.12.',
+ titles:{vorab:'Vorabprüfung des Manuskripts',questions:'Fragen an Redaktion',draft:'Entwurf: Konfrontationsanfrage'},
+ nav(){return [['overview','📋 Übersicht'],['vorab','🧪 Vorabprüfung',this.pass().filter(p=>p.risk==='hoch').length,''],['timeline','🕑 Zeitstrahl'],['evidence','📎 Akte',S.answered?11:8,'b'],['questions','💬 Fragen an Redaktion',S.answered?'✓':'3'],['draft','✍️ Konfrontationsanfrage']]},
+ ex:{
+  MS:{t:'Manuskript „Das Filter-Versprechen“, Fassung 3',d:'18.12.2026',p:9,src:'Redaktion',bl:'1–9'},
+  B1:{t:'Werbebroschüre AquaVera „PureLine K“ für Kommunen',d:'2026',p:12,src:'öffentlich',bl:'10–21'},
+  B2:{t:'Ausschreibungsunterlagen Stadtwerke Fernau (Leistungsbeschreibung)',d:'05.05.2026',p:6,src:'Vergabeplattform',bl:'22–27'},
+  B3:{t:'Interne Prüfberichte AquaVera, 5 Anlagen (Kopien)',d:'Jan.–Apr. 2026',p:15,src:'Redaktion · vertraulich',bl:'28–42'},
+  B4:{t:'Interview-Transkript ehemaliger Mitarbeiter A (anonymisiert)',d:'05.11.2026',p:7,src:'Redaktion · vertraulich',bl:'43–49'},
+  B5:{t:'Laborgutachten im Auftrag des LOTSEN (Anlage Fernau)',d:'02.12.2026',p:8,src:'Redaktion',bl:'50–57'},
+  B6:{t:'Interne E-Mail vom 14.03.2026 mit Prüfwerten (Verteiler)',d:'14.03.2026',p:2,src:'Redaktion · vertraulich',bl:'58–59'},
+  B7:{t:'E-Mail Stadtwerke Fernau: Prüfung von Ansprüchen',d:'10.12.2026',p:1,src:'Redaktion',bl:'60'},
+ },
+ newex:{
+  B8:{t:'Echtheitsprüfung Prüfberichte (Metadaten, Abgleich mit Person B)',d:'22.12.2026',p:2,src:'Redaktions-App · NEU',bl:'61–62'},
+  B9:{t:'Herkunftsvermerk: unaufgeforderte Zusendung, keine Beteiligung der Redaktion',d:'22.12.2026',p:1,src:'Redaktions-App · NEU',bl:'63'},
+  B10:{t:'Gesprächsprotokoll ehemaliger Mitarbeiter B',d:'20.12.2026',p:3,src:'Redaktions-App · NEU',bl:'64–66'},
+ },
+ pages:{
+  B6:`<p style="font-family:Inter;font-size:13px;color:#555">Von: QS-Labor &lt;qs@aquavera.example&gt;<br>An: Produktion; <mark>Cc: H. Sollmann</mark><br>Datum: 14.03.2026<br>Betreff: Prüfwerte PureLine K, Q1</p><p>Anlagen 2, 3 und 5 <mark>unter Zielwert (71–84 %)</mark>. Bitte um Abstimmung zum weiteren Vorgehen.</p>`,
+  B5:`<p style="font-family:Inter;font-size:12px;color:#888">Laborgutachten · 02.12.2026</p><p>Probenahme Anlage Fernau, 3 Messreihen. <mark>Mittlere PFAS-Reduktion: 79 %</mark>.</p>`,
+ },
+ pass(){const a=S.answered;return [
+  {n:1,txt:'AquaVera verspricht Kommunen, ihre Filteranlagen entfernten „über 99 Prozent“ der PFAS aus dem Trinkwasser.',kind:'Tatsachenbehauptung',bel:'stark',anh:'nicht erforderlich',risk:'niedrig',ev:[['B1','S. 4'],['B2','S. 2']],denk:'Wörtlich belegt in Broschüre und Ausschreibung. Zitat exakt übernehmen, Fundstelle im Text nennen.',rw:null},
+  {n:2,txt:'Interne Prüfberichte, die dem LOTSEN vorliegen, zeigen in drei von fünf Anlagen Werte zwischen 71 und 84 Prozent.',kind:'Tatsachenbehauptung',bel:a?'stark':'mittel',anh:'erforderlich · Frage 1 der Anfrage',risk:a?'niedrig':'mittel',ev:[['B3','S. 3–9'],...(a?[['B8'],['B9']]:[])],
+   denk:(a?'Echtheit geprüft (B8); die Redaktion war an der Beschaffung nicht beteiligt (B9). ':'Echtheit und Herkunft der Unterlagen sind in der Akte nicht dokumentiert (Frage 1). ')+'Bei internen Unterlagen ist die Herkunft abzuwägen'+fn('wallraff84')+'; überwiegendes Informationsinteresse kann die Verbreitung tragen'+fn('stall18')+'.',rw:null},
+  {n:3,txt:'Ein unabhängiges Labor kam im Auftrag des LOTSEN bei einer Anlage auf 79 Prozent.',kind:'Tatsachenbehauptung',bel:'stark',anh:'Ergebnis in Anfrage mitteilen · Frage 2',risk:'niedrig',ev:[['B5','S. 6']],denk:'Eigenes Gutachten. Methode und Zahl der Messreihen im Text nennen, damit der Leser die Aussagekraft einordnen kann.',rw:null},
+  {n:4,txt:'Sollmann wusste davon spätestens seit März.',kind:'Tatsachenbehauptung (innere Tatsache)',bel:'dünn',anh:'erforderlich · Frage 3 der Anfrage',risk:'hoch',ev:[['B6']],
+   denk:'Belegt ist nur, dass Sollmann im Verteiler einer E-Mail vom 14.03. stand, nicht, dass er sie gelesen hat.'+(a?' Die Redaktion bestätigt: Es gibt keinen Lesebeleg.':'')+' Als Verdacht formuliert gelten die bekannten Sorgfaltsmaßstäbe'+fn('vdb13')+'.',
+   rw:'<del>Sollmann wusste davon spätestens seit März.</del> <ins>Eine interne E-Mail vom 14. März mit diesen Werten ging laut Verteiler auch an Vorstandschef Sollmann. [Stellungnahme AquaVera einfügen]</ins>'},
+  {n:5,txt:'Ein ehemaliger Mitarbeiter sagt: „Sollmann ließ die Messwerte schönen.“',kind:'Verdachtsäußerung (Zitat Dritter)',bel:a?'mittel':'dünn',anh:'erforderlich · Frage 4 der Anfrage',risk:'hoch',ev:[['B4','S. 3'],...(a?[['B10','S. 2']]:[])],
+   denk:'Wer ein fremdes Zitat verbreitet, muss es wie eine eigene Behauptung belegen können. '+(a?'Person B bestätigt eine Anweisung, Messreihen wegzulassen, nicht aber das Wort „schönen“.':'Bisher eine anonyme Quelle (Frage 2 an die Redaktion).')+' Maßstab Verdachtsberichterstattung'+fn('vdb13')+'.',
+   rw:'<del>„Sollmann ließ die Messwerte schönen.“</del> <ins>Er sei angewiesen worden, Messreihen mit schlechten Werten nicht in die Berichte aufzunehmen. Von wem die Anweisung kam, könne er nicht sicher sagen. [Stellungnahme AquaVera einfügen]</ins>'},
+  {n:6,txt:'Wer so mit dem Trinkwasser von Hunderttausenden umgeht, verspielt jedes Vertrauen.',kind:'Meinungsäußerung',bel:'Tatsachengrundlage: Passagen 1–3',anh:'nicht erforderlich',risk:'niedrig',ev:[],denk:'Kritik an Unternehmen ist geschützt'+fn('bayer91')+'. Trägt nur so weit, wie die Tatsachen in 1–3 tragen.',rw:null},
+  {n:7,txt:'Der „Wasser-Scharlatan“ aus Bad Wendenau …',kind:'Meinungsäußerung (Zuspitzung)',bel:'Werturteil',anh:'nicht erforderlich',risk:'mittel',ev:[],denk:'Schmähkritik wird eng verstanden'+fn('schmaeh20')+'. Mit Sachbezug wohl Meinung. Denkanstoß: Das Etikett in der Unterzeile zieht den Fokus vom belegten Kern ab.',rw:'<del>Der „Wasser-Scharlatan“ aus Bad Wendenau …</del> <ins>Der Mann, der den Kommunen 99 Prozent versprach …</ins>'},
+  {n:8,txt:'Mindestens zwei Kommunen prüfen inzwischen Schadensersatzforderungen.',kind:'Tatsachenbehauptung',bel:'mittel',anh:'in Anfrage aufnehmen · Frage 5',risk:'mittel',ev:[['B7']],denk:'Schriftlich belegt ist eine Kommune (B7). Die zweite ist nur mündlich erwähnt.',rw:'<del>Mindestens zwei Kommunen prüfen</del> <ins>Die Stadtwerke Fernau prüfen nach eigener Auskunft</ins> inzwischen Schadensersatzforderungen.'},
+ ]},
+ alerts(){return [{c:'amber',i:'🧪',h:`<b>Geplante Veröffentlichung 15.01.2027.</b> Vorabprüfung von Fassung 3: <b>8 Passagen</b>, davon ${this.pass().filter(p=>p.risk==='hoch').length} mit hohem Risiko. Konfrontationsanfrage an AquaVera bis <b>05.01.</b> versenden.`,go:'vorab'}]},
+ stats(){const ps=this.pass();return [['Passagen markiert',ps.length,'5 Tatsachen · 3 Meinung/Zitat'],['Hohes Risiko',ps.filter(p=>p.risk==='hoch').length,'beide zu Sollmann persönlich'],['Anhörung erforderlich',ps.filter(p=>p.anh.startsWith('erforderlich')).length,'in Konfrontationsanfrage'],['Zeitersparnis','~4 Std.','ggü. manueller Prüfung']]},
+ pipe:[['Recherche<br>ab Okt.','done'],['Unterlagen<br>12.11.','done'],['Labor<br>02.12.','done'],['Manuskript v3<br>18.12.','done'],['Vorabprüfung<br>21.12.','cur'],['Konfrontation<br>05.01.','' ],['Erscheinen<br>15.01.','']],
+ sv(){return `DER LOTSE plant für den 15.01.2027 einen Beitrag über Filteranlagen der AquaVera Filtertechnik AG und ihren Vorstandschef Dr. Henrik Sollmann ${cite('MS')}. AquaVera wirbt gegenüber Kommunen mit einer PFAS-Reduktion von „über 99 Prozent“ ${cite('B1','S. 4')} ${cite('B2','S. 2')}.<br><br>
+  Der Redaktion liegen interne Prüfberichte mit Werten zwischen 71 und 84 Prozent vor ${cite('B3')}; ein eigenes Laborgutachten kommt auf 79 Prozent ${cite('B5')}. Für interne Unterlagen ist die Herkunft relevant${fn('wallraff84')}${fn('stall18')}. ${S.answered?'Echtheit und Herkunft sind jetzt dokumentiert (B8, B9).':'Echtheit und Herkunft sind in der Akte noch nicht dokumentiert.'}<br><br>
+  Zu Sollmann persönlich gibt es eine E-Mail vom 14.03. mit ihm im Verteiler ${cite('B6')} und das Zitat eines ehemaligen Mitarbeiters ${cite('B4','S. 3')}. Für diese Passagen gelten die Maßstäbe der Verdachtsberichterstattung einschließlich vorheriger Konfrontation${fn('vdb13')}. Kritische Wertungen über das Unternehmen sind von der Meinungsfreiheit gedeckt, soweit die Tatsachenbasis trägt${fn('bayer91')}.<br><br>
+  <b>Hinweis:</b> Die Vorabprüfung markiert und gibt Denkanstöße. Ob und wie veröffentlicht wird, entscheiden Redaktion und Anwalt.`},
+ feed(){return [...(S.answered?[['soeben','✅ Autorin hat 3 Fragen beantwortet · B8–B10 angelegt · Vorabprüfung aktualisiert']]:[]),['21.12.','🧪 Vorabprüfung Fassung 3 · 8 Passagen markiert'],['18.12.','📨 Manuskript Fassung 3 von der Redaktion'],['10.12.','📎 Stadtwerke Fernau bestätigen Prüfung von Ansprüchen'],['02.12.','📎 Laborgutachten eingegangen']]},
+ extraViews:{vorab:()=>{const c=P.aquavera;fnReset();const f=CS().vsel;const ps=c.pass().filter(p=>!f||p.risk===f);const RC={niedrig:'p-green',mittel:'p-amber',hoch:'p-red'};const BC={stark:'p-green',mittel:'p-amber',dünn:'p-red'};const acc=CS().acc||(CS().acc=new Set());
+  const h=`<div class="ai" style="margin-bottom:14px"><div class="lbl">✨ Vorabprüfung · neues Modul</div>Jede Passage des Manuskripts mit Einordnung (Tatsachenbehauptung oder Meinungsäußerung), Belegstand in der Akte, Bedarf an Anhörung/Konfrontation, Risikostufe und Formulierungsvorschlag. <b>Keine rechtliche Bewertung</b>, nur Markierungen und Denkanstöße.</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><span style="font-size:12.5px;color:var(--muted)">Filter Risiko:</span>${[['','Alle'],['hoch','Hoch'],['mittel','Mittel'],['niedrig','Niedrig']].map(([k,l])=>`<button class="btn ${(f||'')===k?'pri':'sec'} sm" onclick="CS().vsel=${k?`'${k}'`:'null'};render()">${l}</button>`).join('')}<div class="spacer"></div><span class="pill p-grey">Manuskript Fassung 3 · 18.12.2026</span></div>
+  ${ps.map(p=>`<div class="vp"><div class="top"><b>Passage ${p.n}</b><span class="pill ${p.kind.startsWith('Meinung')?'p-blue':p.kind.startsWith('Verdacht')?'p-amber':'p-grey'}">${p.kind}</span><div class="spacer"></div><span class="pill ${RC[p.risk]}">Risiko: ${p.risk}</span></div>
+   <div class="txt">${p.txt}</div>
+   <div class="meta"><div><small>Einordnung</small>${p.kind}</div><div><small>Belegstand</small><span class="pill ${BC[p.bel]||'p-grey'}">${p.bel}</span> ${p.ev.map(e=>cite(e[0],e[1])).join(' ')}</div><div><small>Anhörung / Konfrontation</small>${p.anh.startsWith('erforderlich')?'⚠ ':''}${p.anh}</div><div><small>Risiko</small>${p.risk}</div></div>
+   <div class="rw"><b style="color:var(--purple)">✨ Denkanstoß:</b> ${p.denk}</div>
+   ${p.rw?`<div class="rw" style="background:#fafbfc"><b>Formulierungsvorschlag:</b> <span style="font-family:'Source Serif 4',serif">${p.rw}</span> <span style="margin-left:6px">${acc.has(p.n)?'<span class="pill p-green">✓ an Redaktion übermittelt</span>':`<button class="btn sec sm" onclick="CS().acc.add(${p.n});toast('Vorschlag an die Redaktion übermittelt');render()">An Redaktion übermitteln</button>`}</span></div>`:''}
+  </div>`).join('')}
+  <div class="card">${fnList()||'<span style="color:var(--muted)">Keine Fußnoten im Filter.</span>'}</div>`;return h}},
+ monitor(){return ''},
+ tl(){return {start:'2026-10-15',days:100,lanes:{R:'Redaktion',U:'AquaVera',K:'Kanzlei'},ticks:['2026-11-01','2026-12-01','2027-01-01','2027-01-15'],
+  ev:[['2026-11-05','R','Interview A','B4',0],['2026-11-12','R','Unterlagen','B3',1],['2026-12-02','R','Laborgutachten','B5',0],['2026-12-10','U','Mail Stadtwerke','B7',0],['2026-12-18','R','Manuskript v3','MS',2],['2026-12-21','K','Vorabprüfung','MS',0],['2027-01-05','K','Konfrontation','',1],['2027-01-12','U','Antwortfrist','',1],['2027-01-15','R','Erscheinen','',0,'end'],...(S.answered?[['2026-12-22','R','Antworten (B8–10)','B8',1,'start']]:[])],
+  bands:[['2027-01-05','2027-01-12','U','#c98a06','Antwortfrist 7 Tage',42]]}},
+ tlCards(){return [['⚠️ Konfrontation','Versand bis 05.01., Antwortfrist bis 12.01., 12:00 Uhr. Drei Tage Puffer bis zur Veröffentlichung.'],['📎 Belege','Labor und Broschüre stark; Aussagen zu Sollmann persönlich dünn.'],['🗓️ Veröffentlichung','15.01.2027, Print und online.']]},
+ q:[
+  {q:'Wie sind die internen Prüfberichte zur Redaktion gelangt, und wurde ihre Echtheit geprüft?',why:'Passage 2 stützt sich darauf. Herkunft und Echtheit sind in der Akte nicht dokumentiert.',ans:'Sie kamen unaufgefordert per Post von einer Person aus dem Unternehmen. Wir haben nichts beschafft. Metadaten und ein Abgleich mit einem zweiten Mitarbeiter bestätigen die Echtheit.',files:['Echtheitspruefung.pdf','Herkunftsvermerk.pdf']},
+  {q:'Gibt es eine zweite Quelle für das Zitat „Sollmann ließ die Messwerte schönen“?',why:'Passage 5 beruht auf einer anonymen Quelle (B4).',ans:'Ein zweiter ehemaliger Mitarbeiter bestätigt die Anweisung, Messreihen wegzulassen. Das Wort „schönen“ benutzt er nicht, und er weiß nicht sicher, ob die Anweisung von Sollmann kam.',files:['Protokoll_Mitarbeiter_B.pdf']},
+  {q:'Gibt es einen Beleg, dass Sollmann die E-Mail vom 14.03. gelesen oder darauf reagiert hat?',why:'Passage 4 behauptet seine Kenntnis. Belegt ist bisher nur der Verteiler (B6).',ans:'Nein. Wir haben nur den Verteiler, keine Antwort von ihm.',files:[]},
+ ],
+ qIntro:'Fragen an die Autorin zu Quellen, Recherchedokumentation und Herkunft der Unterlagen. Antworten fließen als neue Aktenbestandteile in die Vorabprüfung.',
+ cl:{hi:'Guten Tag, Frau Brauer 👋',title:'Vorabprüfung „Das Filter-Versprechen“',sub:'DER LOTSE · geplante Veröffentlichung 15.01.2027',steps:[1,1,0,0,0],due:'04. Januar',status:'<b>Stand:</b> Wir haben Fassung 3 geprüft und acht Passagen markiert. Zwei Passagen zu Herrn Sollmann persönlich sind dünn belegt. Bitte beantworten Sie drei Fragen zu Ihren Quellen. Die Konfrontationsanfrage an AquaVera bereiten wir parallel vor.'},
+ afterAnswer:'vorab',
+ onAnswered:'✅ Die Autorin hat alle 3 Fragen beantwortet, angelegt als <b>B8–B10</b>. Passage 2 ist jetzt gut belegt. Passage 5 hat eine zweite Quelle, aber nicht für das Wort „schönen“. Passage 4 bleibt dünn: Es gibt keinen Lesebeleg.',
+ greet:'Guten Morgen, Dr. Brenner. Fassung 3 von „Das Filter-Versprechen“ ist geprüft: <b>8 Passagen</b> markiert, <b>2 mit hohem Risiko</b> (Kenntnis und Zitat zu Sollmann). Für 4 Passagen ist eine Konfrontation erforderlich. Der Entwurf der Anfrage liegt vor.',
+ chat:[
+  {q:'Welche Passagen sind am riskantesten?',k:['risik','gefähr'],a:()=>`<ul><li><b>Passage 4</b>: Kenntnis Sollmanns, belegt ist nur der Verteiler ${cite('B6')}</li><li><b>Passage 5</b>: Zitat „schönen“, ${S.answered?'zweite Quelle ohne dieses Wort':'eine anonyme Quelle'} ${cite('B4','S. 3')}</li></ul><button class="btn sec sm" onclick="go('vorab')">Zur Vorabprüfung →</button>`},
+  {q:'Was muss in die Konfrontationsanfrage?',k:['konfront','anhörung','anfrage'],a:()=>`Alle Passagen mit „Anhörung erforderlich“: Prüfwerte (2), Laborergebnis (3), Kenntnis Sollmann (4), Zitat Mitarbeiter (5), dazu Kommunen (8). <button class="btn sec sm" onclick="go('draft')">Zum Entwurf →</button>`},
+  {q:'Welche Fristen laufen?',k:['frist','wann'],a:()=>`<ul><li><b>05.01.</b> Versand Konfrontationsanfrage</li><li><b>12.01., 12:00</b> Antwortfrist AquaVera</li><li><b>15.01.</b> Veröffentlichung</li></ul>`},
+ ],
+ docs(){return [
+  {name:'Konfrontationsanfrage',ready:()=>S.answered,sendLbl:'An Redaktion zur Freigabe',sendMsg:'Demo: Entwurf an die Redaktion zur Freigabe übermittelt ✓',
+   html:()=>`${pDocHead('Presseanfrage (Konfrontation)','DER LOTSE an AquaVera Filtertechnik AG, z. Hd. Vorstand Dr. Henrik Sollmann · Entwurf für die Redaktion · Fußnoten sind interne Anmerkungen der Kanzlei')}
+   ${P_('Sehr geehrter Herr Dr. Sollmann, DER LOTSE bereitet eine Berichterstattung über die Filteranlagen „PureLine K“ und deren Einsatz in kommunalen Wasserwerken vor. Wir geben Ihnen Gelegenheit, zu den folgenden Punkten Stellung zu nehmen.',[['MS']])}
+   <h4>Fragen</h4>
+   ${P_('1. AquaVera bewirbt gegenüber Kommunen eine PFAS-Reduktion von „über 99 Prozent“. Uns liegen interne Prüfberichte vor, nach denen drei von fünf Anlagen im ersten Quartal 2026 Werte zwischen 71 und 84 Prozent erreichten. Wie erklären Sie die Abweichung?',[['B1','S. 4'],['B3','S. 3–9']])}
+   ${P_('2. Ein von uns beauftragtes Labor hat an der Anlage der Stadtwerke Fernau eine mittlere Reduktion von 79 Prozent gemessen. Wie bewerten Sie dieses Ergebnis?',[['B5','S. 6']])}
+   ${P_('3. Eine interne E-Mail vom 14.03.2026 mit diesen Prüfwerten ging laut Verteiler auch an Sie. Haben Sie die E-Mail erhalten, und welche Maßnahmen wurden daraufhin ergriffen?',[['B6']])}
+   ${P_(`4. Ein ehemaliger Mitarbeiter gibt an, er sei angewiesen worden, Messreihen mit schlechten Werten nicht in die Berichte aufzunehmen. Trifft das zu? Wenn ja, von wem ging die Anweisung aus?`,[['B4','S. 3'],...(S.answered?[['B10','S. 2']]:[])])}
+   ${P_('5. Die Stadtwerke Fernau prüfen nach eigener Auskunft Schadensersatzansprüche. Sind Ihnen Forderungen weiterer Kommunen bekannt?',[['B7']])}
+   <h4>Frist</h4>
+   ${P_(`Wir bitten um Ihre Antwort bis Dienstag, 12.01.2027, 12:00 Uhr. Ihre Stellungnahme werden wir im Beitrag angemessen berücksichtigen${fn('vdb13')}.`,[['MS','S. 1']])}
+   ${S.answered?'':gapP('<b>Antwort der Redaktion ausstehend (Frage 1):</b> Ob Frage 1 die Herkunft der Unterlagen offenlegen darf, hängt vom Herkunftsvermerk ab.')}
+   <p style="margin-top:28px">Lena Brauer<br>DER LOTSE · Investigativ-Ressort</p>`,
+   anti:()=>[
+    {t:'Vorbeugende Abmahnung oder Unterlassungsantrag vor Erscheinen',d:'Nach Zugang der Anfrage möglich. Nicht in den Entwurf aufgenommen. Denkanstoß: Schutzschrift vorbereiten, sobald eine Abmahnung droht.'},
+    {t:'Berufung auf Geschäftsgeheimnisse',d:`AquaVera könnte sich gegen die Nutzung der internen Prüfberichte wenden (GeschGehG, Ausnahmen in § 5 prüfen). Herkunft der Unterlagen abwägen${fn('wallraff84')}.`,src:[['B3'],...(S.answered?[['B9']]:[])]},
+    {t:'Kritik an der Labormethode',d:'Eine Messung an einer Anlage mit drei Messreihen. AquaVera könnte die Repräsentativität angreifen.',src:[['B5','S. 2']]},
+   ]},
+ ]},
+};
+
+/* ---------- Verlagsseite: Cockpit + Ansichten verdrahten ---------- */
+Object.values(P).forEach(c=>{c.views={overview:PV.overview,stmt:PV.stmt,weak:PV.weak,map:V.map,monitor:()=>c.monitor(),timeline:PV.timeline,evidence:PV.evidence,questions:PV.questions,draft:PV.draft,...(c.extraViews||{})}});
+const VCockpitVerlag=()=>`
+ <div style="font-size:13px;color:var(--muted);margin-bottom:4px">Dienstag, 29. Dezember 2026 · <span class="sidepill sp-v">Verlagsseite</span></div>
+ <h2 style="font-size:22px;margin-bottom:16px">Guten Morgen, Dr. Brenner 👋</h2>
+ <div class="alert red">⏰ <div><b>Morgen, 30.12., 12:00 Uhr:</b> Frist der Abmahnung gegen die Elbtaler Rundschau (Kessling). Zurückweisung und Schutzschrift liegen als Entwurf vor.</div><div class="spacer"></div><button class="btn sec" onclick="openCase('kessling');go('draft')">Ansehen →</button></div>
+ <div class="grid g3">
+  <div class="card"><h3>⏰ Fristen (14 Tage)</h3><div class="feed">
+   <div><span class="t">30.12.</span><b>Elbtaler Rundschau: Abmahnfrist 12:00 Uhr</b></div>
+   <div><span class="t">05.01.</span>Kontur: Antwort auf Gegendarstellungsverlangen (intern)</div>
+   <div><span class="t">05.01.</span>DER LOTSE: Konfrontationsanfrage an AquaVera versenden</div>
+   <div><span class="t">13.01.</span>Elbtaler Rundschau: Stadtrat, Folgebericht</div>
+   <div><span class="t">15.01.</span>DER LOTSE: geplante Veröffentlichung</div></div></div>
+  <div class="card"><h3>📨 Neu eingegangen</h3><div class="feed">
+   <div><span class="t">22.12.</span>Abmahnung Pfeil &amp; Hartung (Kessling) · <b>analysiert</b></div>
+   <div><span class="t">14.12.</span>Gegendarstellungsverlangen Vandersee · <b>geprüft</b></div>
+   <div><span class="t">18.12.</span>Manuskript „Das Filter-Versprechen“ · <b>14 Passagen markiert</b></div></div></div>
+  <div class="card"><h3>✨ Diese Woche erledigt durch KI</h3><div class="feed">
+   <div><span class="t">7 S.</span>Abmahnung analysiert, 5 Schwachstellen</div>
+   <div><span class="t">11</span>Formal- und Inhaltsprüfpunkte Gegendarstellung</div>
+   <div><span class="t">8</span>Passagen Vorabprüfung mit Belegstand</div>
+   <div><span class="t">~14 Std.</span>geschätzte Zeitersparnis</div></div></div>
+ </div>
+ <div class="card"><h3>📁 Aktive Akten · Mandant = Verlag/Redaktion</h3>
+ <table><tr><th>Akte</th><th>Gebiet</th><th>Status</th><th>Nächste Frist</th><th>KI-Hinweis</th></tr>
+  ${Object.entries(P).map(([k,c])=>`<tr class="row" onclick="openCase('${k}')"><td><b>${c.t}</b><br><span style="color:var(--muted);font-size:12px">${c.short}</span></td><td>${c.sub.split(' · ')[0]}</td><td><span class="pill p-blue">${c.status}</span></td><td><b>${c.frist}</b></td><td><span class="pill p-purple">${c.hint}</span></td></tr>`).join('')}
+ </table></div>`;
 
 bindToggle();render();
 </script>
